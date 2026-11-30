@@ -80,36 +80,15 @@ To uninstall:
 sudo make uninstall
 ```
 
-## Development
-
-Run Wayterra directly from the project:
-
-```bash
-make run
-```
-
-Capture debug output:
-
-```bash
-./build/wayterra 2>&1 | tee ~/wayterra.log
-```
-
-Clean the build directory:
-
-```bash
-make clean
-```
-
-**Note:** Shader and asset paths currently use relative paths. Run Wayterra from the project root when developing.
-
-## Keybindings
-
-| Keybinding | Action |
-|---|---|
-| `Alt + Enter` | Spawn Alacritty terminal |
-| `Alt + B` | Spawn Firefox |
-| `Alt + R` | Spawn OBS Studio |
-| `Alt + Q` | Kill a focused client (make sure to click on it first) |
-| `Alt + Esc` | Quit wayterra |
-
-If no client is focused you can move around with WASD
+# Status
+| Protocol | Version | Status |
+|---|---:|---|
+| `wl_compositor` | 5 | Implemented |
+| `wl_data_device_manager` | 3 | Implemented |
+| `wl_output` | 4 | Implemented |
+| `wl_seat` | 9 | Implemented |
+| `wl_shm` | 2 | Implemented |
+| `wl_subcompositor` | 1 | Implemented |
+| `xdg_wm_base` | 3 | Implemented |
+| `zwlr_layer_shell_v1` | 4 | In Progress |
+| `zwp_linux_dmabuf_v1` | 4 | Implemented |
