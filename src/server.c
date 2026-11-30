@@ -167,6 +167,7 @@ void cleanup(wayterra_server_t *server) {
   wl_list_remove(&server->new_xdg_toplevel.link);
   wl_list_remove(&server->new_input.link);
   wl_list_remove(&server->new_output.link);
+  wl_list_remove(&server->new_xdg_popup.link);
 
   /* Destroy per-output resources */
   wayterra_output_t *output, *tmp;

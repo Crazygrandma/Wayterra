@@ -19,6 +19,7 @@ executable(
   'output.c',
   'pointer.c',
   'input.c',
+  'game_map.c',
   'game.c',
   'renderer.c',
   'server.c',

@@ -47,7 +47,7 @@ void game_init(wayterra_game_t *game) {
 
   game->last_time = get_time();
   game->movement_mode = true;
-  game->cameraZoom = 3.0f;
+  game->cameraZoom = 2.0f;
 
   game_world_init(game);
 }

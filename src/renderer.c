@@ -34,8 +34,13 @@ static void init_vertex_buffer(wayterra_renderer_t *r) {
 }
 
 static void init_textures(wayterra_renderer_t *r, wayterra_game_t *game) {
-  GLuint tileset = 0;
+  // Load tilemap texture separately.
+  if (game->tilemapSprite.texture == 0 &&
+      game->tilemapSprite.texturePath != NULL) {
+    game->tilemapSprite.texture = load_texture(game->tilemapSprite.texturePath);
+  }
 
+  // Load scene object textures.
   for (size_t i = 0; i < game->scene.count; i++) {
     game_object_t *object = &game->scene.objects[i];
     sprite_t *sprite = NULL;
@@ -50,14 +55,6 @@ static void init_textures(wayterra_renderer_t *r, wayterra_game_t *game) {
       break;
 
     case GAME_OBJECT_TILE:
-      sprite = &object->data.tile.sprite;
-
-      // All tiles share the same tileset texture.
-      if (tileset == 0 && sprite->texturePath != NULL) {
-        tileset = load_texture(sprite->texturePath);
-      }
-
-      sprite->texture = tileset;
       continue;
     }
 
@@ -111,6 +108,6 @@ void renderer_draw_frame(wayterra_renderer_t *r, wayterra_game_t *game,
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
   tilemap_renderer_draw(r, game, width, height);
-  sprite_renderer_draw(r, game, width, height);
+  // sprite_renderer_draw(r, game, width, height);
   animated_sprite_renderer_draw(r, game, width, height);
 }

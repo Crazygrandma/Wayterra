@@ -302,8 +302,8 @@ void output_frame(struct wl_listener *listener, void *data) {
   struct wayterra_server *server = output->server;
 
   // update_movement();
-  // output_ensure_game_buffer(output);
-  // output_layout_to_scene(output);
+  output_ensure_game_buffer(output);
+  output_layout_to_scene(output);
 
   /*
    * ------------------------------------------------------------
@@ -313,86 +313,79 @@ void output_frame(struct wl_listener *listener, void *data) {
    * gl* call below would be a no-op without this.
    * ------------------------------------------------------------
    */
-  // EGLContext prev_ctx;
-  // if (!output_gl_begin(server, &prev_ctx)) {
-  //     wlr_log(WLR_ERROR, "Failed to make EGL context current");
-  //     return;
-  // }
-  //
-  // struct wlr_buffer *game_buffer = output->gameframebuffer;
-  // struct wayterra_renderer *r = output->renderer;
-  //
-  // if (game_buffer != NULL) {
-  //     r->fbo = wlr_gles2_renderer_get_buffer_fbo(server->renderer,
-  //     game_buffer);
-  // }
-  //
-  // if (game_buffer == NULL || r->fbo == 0) {
-  //     wlr_log(WLR_ERROR, "Failed to get game framebuffer FBO");
-  // } else {
-  //     /* Discard stale errors left behind by wlroots' own GL work */
-  //     while (glGetError() != GL_NO_ERROR) {
-  //         ;
-  //     }
-  //
-  //     glBindFramebuffer(GL_FRAMEBUFFER, r->fbo);
-  //
+  EGLContext prev_ctx;
+  if (!output_gl_begin(server, &prev_ctx)) {
+    wlr_log(WLR_ERROR, "Failed to make EGL context current");
+    return;
+  }
 
-  // TODO add depth buffer to fbo
-  // GLint depthType = GL_NONE;
-  //
-  // glGetFramebufferAttachmentParameteriv(
-  //         GL_FRAMEBUFFER,
-  //         GL_DEPTH_ATTACHMENT,
-  //         GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE,
-  //         &depthType
-  //         );
-  //
-  // if (depthType == GL_NONE) {
-  //     wlr_log(WLR_ERROR, "Game FBO has NO depth attachment");
-  // } else {
-  //     wlr_log(WLR_INFO, "Game FBO depth attachment type: 0x%x", depthType);
-  // }
-  //     GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-  //     if (status != GL_FRAMEBUFFER_COMPLETE) {
-  //         wlr_log(WLR_ERROR, "Game FBO is incomplete: 0x%x", status);
-  //     } else {
-  //         double current_time = get_time();
-  //         double delta_time = 0.0;
-  //
-  //         if (server->frame_time_initialized) {
-  //             delta_time = current_time - server->last_frame_time;
-  //         }
-  //
-  //         server->last_frame_time = current_time;
-  //         server->frame_time_initialized = true;
-  //
-  //
-  //
-  //         update_movement(server, (float)delta_time);
-  //         game_update(&server->game, (float)delta_time);
-  //         renderer_draw_frame( r, &server->game, game_buffer->width,
-  //         game_buffer->height);
-  //     }
-  //
-  //     GLenum err = glGetError();
-  //     if (err != GL_NO_ERROR) {
-  //         wlr_log(WLR_ERROR, "Game rendering failed: 0x%x", err);
-  //     }
-  //
-  //     glFlush();
-  //     // glFinish();
-  // }
-  //
-  // if (output->game_scene_buffer != NULL && output->gameframebuffer != NULL) {
-  //     wlr_scene_buffer_set_buffer_with_damage(
-  //         output->game_scene_buffer,
-  //         output->gameframebuffer,
-  //         NULL
-  //     );
-  // }
-  //
-  // output_gl_end(server, prev_ctx);
+  struct wlr_buffer *game_buffer = output->gameframebuffer;
+  struct wayterra_renderer *r = output->renderer;
+
+  if (game_buffer != NULL) {
+    r->fbo = wlr_gles2_renderer_get_buffer_fbo(server->renderer, game_buffer);
+  }
+
+  if (game_buffer == NULL || r->fbo == 0) {
+    wlr_log(WLR_ERROR, "Failed to get game framebuffer FBO");
+  } else {
+    /* Discard stale errors left behind by wlroots' own GL work */
+    while (glGetError() != GL_NO_ERROR) {
+      ;
+    }
+
+    glBindFramebuffer(GL_FRAMEBUFFER, r->fbo);
+
+    // TODO add depth buffer to fbo
+    // GLint depthType = GL_NONE;
+    //
+    // glGetFramebufferAttachmentParameteriv(
+    //         GL_FRAMEBUFFER,
+    //         GL_DEPTH_ATTACHMENT,
+    //         GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE,
+    //         &depthType
+    //         );
+    //
+    // if (depthType == GL_NONE) {
+    //     wlr_log(WLR_ERROR, "Game FBO has NO depth attachment");
+    // } else {
+    //     wlr_log(WLR_INFO, "Game FBO depth attachment type: 0x%x", depthType);
+    // }
+    GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+    if (status != GL_FRAMEBUFFER_COMPLETE) {
+      wlr_log(WLR_ERROR, "Game FBO is incomplete: 0x%x", status);
+    } else {
+      double current_time = get_time();
+      double delta_time = 0.0;
+
+      if (server->frame_time_initialized) {
+        delta_time = current_time - server->last_frame_time;
+      }
+
+      server->last_frame_time = current_time;
+      server->frame_time_initialized = true;
+
+      update_movement(server, (float)delta_time);
+      game_update(&server->game, (float)delta_time);
+      renderer_draw_frame(r, &server->game, game_buffer->width,
+                          game_buffer->height);
+    }
+
+    GLenum err = glGetError();
+    if (err != GL_NO_ERROR) {
+      wlr_log(WLR_ERROR, "Game rendering failed: 0x%x", err);
+    }
+
+    glFlush();
+    // glFinish();
+  }
+
+  if (output->game_scene_buffer != NULL && output->gameframebuffer != NULL) {
+    wlr_scene_buffer_set_buffer_with_damage(output->game_scene_buffer,
+                                            output->gameframebuffer, NULL);
+  }
+
+  output_gl_end(server, prev_ctx);
 
   struct wlr_scene_output *scene_output =
       wlr_scene_get_scene_output(server->scene, output->wlr_output);
