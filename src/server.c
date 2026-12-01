@@ -12,6 +12,7 @@
 #include <wlr/render/allocator.h>
 #include <wlr/render/gles2.h>
 #include <wlr/render/wlr_renderer.h>
+#include <wlr/types/wlr_layer_shell_v1.h>
 #include <wlr/types/wlr_output_layout.h>
 #include <wlr/types/wlr_scene.h>
 #include <wlr/types/wlr_seat.h>
@@ -127,6 +128,12 @@ void setup(wayterra_server_t *server) {
 
   server->xdg_shell = wlr_xdg_shell_create(server->wl_display, 3);
 
+  server->layer_shell = wlr_layer_shell_v1_create(server->wl_display, 4);
+
+  server->new_layer_surface.notify = server_new_layer_surface;
+  wl_signal_add(&server->layer_shell->events.new_surface,
+                &server->new_layer_surface);
+
   server->new_xdg_popup.notify = server_new_xdg_popup;
   wl_signal_add(&server->xdg_shell->events.new_popup, &server->new_xdg_popup);
 
@@ -165,6 +172,7 @@ void cleanup(wayterra_server_t *server) {
   wl_list_remove(&server->cursor_motion.link);
   wl_list_remove(&server->cursor_motion_absolute.link);
   wl_list_remove(&server->new_xdg_toplevel.link);
+  wl_list_remove(&server->new_layer_surface.link);
   wl_list_remove(&server->new_input.link);
   wl_list_remove(&server->new_output.link);
 

@@ -50,8 +50,12 @@ typedef struct wayterra_server {
 
   struct wlr_xdg_shell *xdg_shell;
   struct wl_listener new_xdg_toplevel;
+
   struct wl_listener new_xdg_popup;
   struct wl_list toplevels;
+  struct wl_list layer_surfaces;
+
+  struct wlr_layer_shell_v1 *layer_shell;
 
   // CURSOR
   struct wlr_cursor *cursor;
@@ -78,6 +82,8 @@ typedef struct wayterra_server {
   struct wl_list outputs;
 
   struct wl_listener new_output;
+
+  struct wl_listener new_layer_surface;
 
   wayterra_game_t game;
   double last_frame_time;
