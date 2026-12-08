@@ -4,6 +4,10 @@ project('wayterra', 'c',
 
 add_project_arguments('-DWLR_USE_UNSTABLE', language: 'c')
 
+add_project_arguments(
+    '-DWAYTERRA_DATA_DIR="/home/moviemakerhd/dev/wayterra"',
+    language: 'c'
+)
 wlroots = dependency('wlroots-0.20', required: true)
 wayland_server = dependency('wayland-server', required: true)
 xkbcommon = dependency('xkbcommon', required: true)
@@ -32,6 +36,7 @@ executable(
   'renderers/sprite_renderer.c',
   'renderers/animated_sprite_renderer.c',
   'renderers/tilemap_renderer.c',
+  'renderers/background_renderer.c',
   'game_objects.c',
   'game_world.c',
   'game_input.c',

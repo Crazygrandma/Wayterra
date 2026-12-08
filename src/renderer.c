@@ -3,6 +3,7 @@
 #include <wlr/util/log.h>
 
 #include "renderers/animated_sprite_renderer.h"
+#include "renderers/background_renderer.h"
 #include "renderers/sprite_renderer.h"
 #include "renderers/tilemap_renderer.h"
 
@@ -40,6 +41,12 @@ static void init_textures(wayterra_renderer_t *r, wayterra_game_t *game) {
     game->tilemapSprite.texture = load_texture(game->tilemapSprite.texturePath);
   }
 
+  // Load game background texture
+
+  if (game->background.texture == 0 && game->background.texturePath != NULL) {
+    game->background.texture = load_texture(game->background.texturePath);
+  }
+
   // Load scene object textures.
   for (size_t i = 0; i < game->scene.count; i++) {
     game_object_t *object = &game->scene.objects[i];
@@ -73,6 +80,7 @@ void initialize_renderer(wayterra_renderer_t *r, wayterra_game_t *game,
   init_sprite_shader(&r->spriteShader);
   init_animated_sprite_shader(&r->animatedSpriteShader);
   init_tilemap_shader(&r->tilemapShader);
+  init_background_shader(&r->backgroundShader);
 
   if (!r->spriteShader.base.program) {
     return;
@@ -83,6 +91,10 @@ void initialize_renderer(wayterra_renderer_t *r, wayterra_game_t *game,
   if (!r->tilemapShader.base.program) {
     return;
   }
+  if (!r->backgroundShader.base.program) {
+    return;
+  }
+
   init_vertex_buffer(r);
   init_textures(r, game);
 
@@ -107,6 +119,7 @@ void renderer_draw_frame(wayterra_renderer_t *r, wayterra_game_t *game,
   glClearColor(0.298f, 0.267f, 0.650f, 1.0f);
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+  // background_renderer_draw(r, game, width, height);
   tilemap_renderer_draw(r, game, width, height);
   // sprite_renderer_draw(r, game, width, height);
   animated_sprite_renderer_draw(r, game, width, height);

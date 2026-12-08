@@ -6,14 +6,15 @@
 #include <wlr/types/wlr_keyboard.h>
 
 // Edit to change the player walking speed
-#define PLAYER_SPEED 300
+#define PLAYER_SPEED 100
 
 // Edit to change how quickly horizontal velocity reaches PLAYER_SPEED
 #define PLAYER_ACCEL 2400
 
 // Edit to change gravity strength (pixels per second^2, y grows downward)
-#define GRAVITY -1500
-
+#define GRAVITY 600
+#define FLOOR_Y 610.0f
+#define JUMP_FORCE 150.0f
 // Edit to change jump strength (initial upward velocity in pixels per second)
 #define JUMP_SPEED 700
 

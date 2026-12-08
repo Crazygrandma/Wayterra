@@ -3,26 +3,25 @@
 
 #include "game_map.h"
 #include "game_scene.h"
+#include "game_types.h"
 #include <stdbool.h>
 
 typedef struct {
   game_scene_t scene;
 
+  sprite_t background;
   // World data
   map_t map;
 
   // Tilemap tileset
-  sprite_t tilemapSprite;
+  tileset_t tilemapSprite;
   // Player
   animated_sprite_t *player;
 
-  float playerX;
-  float playerY;
-  float playerVelX;
-  float playerVelY;
+  float velocity_x;
+  float velocity_y;
 
-  bool moveUpPrev;
-
+  bool grounded;
   float cameraZoom;
 
   double timer;

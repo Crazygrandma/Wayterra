@@ -47,7 +47,8 @@ void game_init(wayterra_game_t *game) {
 
   game->last_time = get_time();
   game->movement_mode = true;
-  game->cameraZoom = 2.0f;
+  game->cameraZoom = 6.0f;
+  game->grounded = false;
 
   game_world_init(game);
 }
@@ -63,38 +64,35 @@ void game_update(wayterra_game_t *game, float delta_time) {
     return;
   }
 
-  float velocity_x = 0.0f;
-  float velocity_y = 0.0f;
+  // Horizontal movement
+  game->velocity_x = 0.0f;
 
   if (game->move_right)
-    velocity_x += PLAYER_SPEED;
+    game->velocity_x += PLAYER_SPEED;
   if (game->move_left)
-    velocity_x -= PLAYER_SPEED;
-  if (game->move_up)
-    velocity_y += PLAYER_SPEED;
-  if (game->move_down)
-    velocity_y -= PLAYER_SPEED;
+    game->velocity_x -= PLAYER_SPEED;
 
-  // Normalize diagonal movement
-  float length = sqrtf(velocity_x * velocity_x + velocity_y * velocity_y);
+  // Apply gravity
+  game->velocity_y -= GRAVITY * delta_time;
 
-  if (length > 0.0f) {
-    velocity_x = velocity_x / length * PLAYER_SPEED;
-    velocity_y = velocity_y / length * PLAYER_SPEED;
+  // Vertical input (temporary until jumping is implemented)
+
+  if (game->move_up && game->grounded) {
+    game->velocity_y = JUMP_FORCE;
   }
+  if (game->move_down)
+    game->velocity_y -= PLAYER_SPEED * delta_time;
 
-  float next_x = game->player->transform.x + velocity_x * delta_time;
-  float next_y = game->player->transform.y + velocity_y * delta_time;
+  // Update position
+  game->player->transform.x += game->velocity_x * delta_time;
+  game->player->transform.y += game->velocity_y * delta_time;
 
-  // TODO add tilemap loading
-  // Hardcoded tile at (0, 0)
-  resolve_tile_collision(game->player, 0.0f, 16.0f, 0.0f, 16.0f, &next_x,
-                         &next_y, velocity_x, velocity_y);
-
-  game->player->transform.x = next_x;
-  game->player->transform.y = next_y;
-
-  // wlr_log(WLR_INFO, "Player transform: x=%.2f, y=%.2f", next_x, next_y);
-  // wlr_log(WLR_INFO, "Player tile position transform: x=%.2f, y=%.2f",
-  //         next_x / 16.f, next_y / 16.f);
+  // Floor collision
+  if (game->player->transform.y <= FLOOR_Y) {
+    game->player->transform.y = FLOOR_Y;
+    game->velocity_y = 0.0f;
+    game->grounded = true;
+  } else {
+    game->grounded = false;
+  }
 }

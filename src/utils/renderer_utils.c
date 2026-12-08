@@ -1,297 +1,211 @@
 #include "renderer_utils.h"
-
 #include "file_utils.h"
 #include "gl_utils.h"
-#include <wlr/util/log.h>
+#include <limits.h>
+#include <stdio.h>
 #include <stdlib.h>
+#include <wlr/util/log.h>
 
-void setup_vertex_attributes(wayterra_renderer_t *r, sprite_shader_base_t *shader)
-{
-    glBindBuffer(GL_ARRAY_BUFFER, r->vbo);
+void setup_vertex_attributes(wayterra_renderer_t *r,
+                             sprite_shader_base_t *shader) {
+  glBindBuffer(GL_ARRAY_BUFFER, r->vbo);
 
-    GLsizei stride = 4 * sizeof(float);
+  GLsizei stride = 4 * sizeof(float);
 
-    /* Position */
-    glEnableVertexAttribArray(shader->posLoc);
-    glVertexAttribPointer(
-        shader->posLoc,
-        2,
-        GL_FLOAT,
-        GL_FALSE,
-        stride,
-        (void *)0
-    );
+  /* Position */
+  glEnableVertexAttribArray(shader->posLoc);
+  glVertexAttribPointer(shader->posLoc, 2, GL_FLOAT, GL_FALSE, stride,
+                        (void *)0);
 
-    /* UV */
-    glEnableVertexAttribArray(shader->uvLoc);
-    glVertexAttribPointer(
-        shader->uvLoc,
-        2,
-        GL_FLOAT,
-        GL_FALSE,
-        stride,
-        (void *)(2 * sizeof(float))
-    );
+  /* UV */
+  glEnableVertexAttribArray(shader->uvLoc);
+  glVertexAttribPointer(shader->uvLoc, 2, GL_FLOAT, GL_FALSE, stride,
+                        (void *)(2 * sizeof(float)));
 }
 
 void make_quad(float *dst, float x0, float y0, float x1, float y1) {
-    float quad[24] = {
-        x0, y0, 0.0f, 0.0f,
-        x1, y0, 1.0f, 0.0f,
-        x1, y1, 1.0f, 1.0f,
+  float quad[24] = {x0, y0, 0.0f, 0.0f, x1, y0, 1.0f, 0.0f, x1, y1, 1.0f, 1.0f,
 
-        x0, y0, 0.0f, 0.0f,
-        x1, y1, 1.0f, 1.0f,
-        x0, y1, 0.0f, 1.0f
-    };
-    memcpy(dst, quad, sizeof(quad));
+                    x0, y0, 0.0f, 0.0f, x1, y1, 1.0f, 1.0f, x0, y1, 0.0f, 1.0f};
+  memcpy(dst, quad, sizeof(quad));
 }
 
-void log_gl_error(const char *where)
-{
-    GLenum err;
+void log_gl_error(const char *where) {
+  GLenum err;
 
-    while ((err = glGetError()) != GL_NO_ERROR) {
-        wlr_log(
-            WLR_ERROR,
-            "OpenGL error at %s: 0x%x",
-            where,
-            err
-        );
-    }
+  while ((err = glGetError()) != GL_NO_ERROR) {
+    wlr_log(WLR_ERROR, "OpenGL error at %s: 0x%x", where, err);
+  }
 }
 
-static void log_shader_info(GLuint shader, const char *name)
-{
-    GLint length = 0;
+static void log_shader_info(GLuint shader, const char *name) {
+  GLint length = 0;
 
-    glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &length);
+  glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &length);
 
-    if (length > 1) {
-        char *log = calloc(1, length);
+  if (length > 1) {
+    char *log = calloc(1, length);
 
-        if (log) {
-            glGetShaderInfoLog(
-                shader,
-                length,
-                NULL,
-                log
-            );
+    if (log) {
+      glGetShaderInfoLog(shader, length, NULL, log);
 
-            wlr_log(
-                WLR_ERROR,
-                "%s shader log:\n%s",
-                name,
-                log
-            );
+      wlr_log(WLR_ERROR, "%s shader log:\n%s", name, log);
 
-            free(log);
-        }
+      free(log);
     }
+  }
 }
 
-static void log_program_info(GLuint program)
-{
-    GLint length = 0;
+static void log_program_info(GLuint program) {
+  GLint length = 0;
 
-    glGetProgramiv(
-        program,
-        GL_INFO_LOG_LENGTH,
-        &length
-    );
+  glGetProgramiv(program, GL_INFO_LOG_LENGTH, &length);
 
-    if (length > 1) {
-        char *log = calloc(1, length);
+  if (length > 1) {
+    char *log = calloc(1, length);
 
-        if (log) {
-            glGetProgramInfoLog(
-                program,
-                length,
-                NULL,
-                log
-            );
+    if (log) {
+      glGetProgramInfoLog(program, length, NULL, log);
 
-            wlr_log(
-                WLR_ERROR,
-                "Program log:\n%s",
-                log
-            );
+      wlr_log(WLR_ERROR, "Program log:\n%s", log);
 
-            free(log);
-        }
+      free(log);
     }
+  }
 }
 
+GLuint create_shader_program_from_files(const char *vertex_path,
+                                        const char *fragment_path) {
+  char vertex_full_path[PATH_MAX];
+  char fragment_full_path[PATH_MAX];
 
-GLuint create_shader_program_from_files(
-    const char *vertex_path,
-    const char *fragment_path)
-{
-    wlr_log(
-        WLR_DEBUG,
-        "Loading vertex shader: %s",
-        vertex_path
-    );
+  snprintf(vertex_full_path, sizeof(vertex_full_path), "%s/%s",
+           WAYTERRA_DATA_DIR, vertex_path);
 
-    char *vs_src = load_file(vertex_path);
+  snprintf(fragment_full_path, sizeof(fragment_full_path), "%s/%s",
+           WAYTERRA_DATA_DIR, fragment_path);
 
-    if (!vs_src) {
-        wlr_log(
-            WLR_ERROR,
-            "Failed to load vertex shader: %s",
-            vertex_path
-        );
-        return 0;
-    }
+  wlr_log(WLR_DEBUG, "Loading vertex shader: %s", vertex_full_path);
 
-    wlr_log(
-        WLR_DEBUG,
-        "Loading fragment shader: %s",
-        fragment_path
-    );
+  char *vs_src = load_file(vertex_full_path);
 
-    char *fs_src = load_file(fragment_path);
+  if (!vs_src) {
+    wlr_log(WLR_ERROR, "Failed to load vertex shader: %s", vertex_full_path);
+    return 0;
+  }
 
-    if (!fs_src) {
-        wlr_log(
-            WLR_ERROR,
-            "Failed to load fragment shader: %s",
-            fragment_path
-        );
+  char *fs_src = load_file(fragment_full_path);
 
-        free(vs_src);
-        return 0;
-    }
+  if (!fs_src) {
+    wlr_log(WLR_ERROR, "Failed to load fragment shader: %s",
+            fragment_full_path);
+    free(vs_src);
+    return 0;
+  }
 
-    wlr_log(WLR_DEBUG, "Compiling vertex shader");
+  wlr_log(WLR_DEBUG, "Compiling vertex shader");
 
-    GLuint vs = compile_shader(
-        GL_VERTEX_SHADER,
-        vs_src
-    );
+  GLuint vs = compile_shader(GL_VERTEX_SHADER, vs_src);
 
-    log_gl_error("compile vertex shader");
+  log_gl_error("compile vertex shader");
 
-    if (!vs) {
-        wlr_log(
-            WLR_ERROR,
-            "Vertex shader compilation failed"
-        );
+  if (!vs) {
+    wlr_log(WLR_ERROR, "Vertex shader compilation failed");
 
-        free(vs_src);
-        free(fs_src);
-        return 0;
-    }
+    free(vs_src);
+    free(fs_src);
+    return 0;
+  }
 
-    log_shader_info(vs, "Vertex");
+  log_shader_info(vs, "Vertex");
 
-    wlr_log(WLR_DEBUG, "Compiling fragment shader");
+  wlr_log(WLR_DEBUG, "Compiling fragment shader");
 
-    GLuint fs = compile_shader(
-        GL_FRAGMENT_SHADER,
-        fs_src
-    );
+  GLuint fs = compile_shader(GL_FRAGMENT_SHADER, fs_src);
 
-    log_gl_error("compile fragment shader");
+  log_gl_error("compile fragment shader");
 
-    if (!fs) {
-        wlr_log(
-            WLR_ERROR,
-            "Fragment shader compilation failed"
-        );
+  if (!fs) {
+    wlr_log(WLR_ERROR, "Fragment shader compilation failed");
 
-        glDeleteShader(vs);
-
-        free(vs_src);
-        free(fs_src);
-
-        return 0;
-    }
-
-    log_shader_info(fs, "Fragment");
+    glDeleteShader(vs);
 
     free(vs_src);
     free(fs_src);
 
-    wlr_log(WLR_DEBUG, "Creating shader program");
+    return 0;
+  }
 
-    GLuint program = glCreateProgram();
+  log_shader_info(fs, "Fragment");
 
-    log_gl_error("glCreateProgram");
+  free(vs_src);
+  free(fs_src);
 
-    if (!program) {
-        wlr_log(
-            WLR_ERROR,
-            "glCreateProgram returned 0"
-        );
+  wlr_log(WLR_DEBUG, "Creating shader program");
 
-        glDeleteShader(vs);
-        glDeleteShader(fs);
+  GLuint program = glCreateProgram();
 
-        return 0;
-    }
+  log_gl_error("glCreateProgram");
 
-    glAttachShader(program, vs);
-    log_gl_error("glAttachShader vertex");
+  if (!program) {
+    wlr_log(WLR_ERROR, "glCreateProgram returned 0");
 
-    glAttachShader(program, fs);
-    log_gl_error("glAttachShader fragment");
-
-    /*
-     * IMPORTANT:
-     *
-     * If you want to explicitly assign locations, this must happen
-     * BEFORE glLinkProgram().
-     *
-     * For now we're not doing that because we use
-     * glGetAttribLocation() below.
-     */
-
-    wlr_log(WLR_DEBUG, "Linking shader program");
-
-    glLinkProgram(program);
-
-    log_gl_error("glLinkProgram");
-
-    GLint success = GL_FALSE;
-
-    glGetProgramiv(
-        program,
-        GL_LINK_STATUS,
-        &success
-    );
-
-    log_gl_error("glGetProgramiv GL_LINK_STATUS");
-
-    log_program_info(program);
-
-    if (!success) {
-        wlr_log(
-            WLR_ERROR,
-            "Shader program linking failed"
-        );
-
-        glDeleteProgram(program);
-        glDeleteShader(vs);
-        glDeleteShader(fs);
-
-        return 0;
-    }
-
-    wlr_log(
-        WLR_DEBUG,
-        "Shader program linked successfully: %u",
-        program
-    );
-
-    /*
-     * Shaders can be deleted after successful linking.
-     */
     glDeleteShader(vs);
-    log_gl_error("glDeleteShader vertex");
-
     glDeleteShader(fs);
-    log_gl_error("glDeleteShader fragment");
 
-    return program;
+    return 0;
+  }
+
+  glAttachShader(program, vs);
+  log_gl_error("glAttachShader vertex");
+
+  glAttachShader(program, fs);
+  log_gl_error("glAttachShader fragment");
+
+  /*
+   * IMPORTANT:
+   *
+   * If you want to explicitly assign locations, this must happen
+   * BEFORE glLinkProgram().
+   *
+   * For now we're not doing that because we use
+   * glGetAttribLocation() below.
+   */
+
+  wlr_log(WLR_DEBUG, "Linking shader program");
+
+  glLinkProgram(program);
+
+  log_gl_error("glLinkProgram");
+
+  GLint success = GL_FALSE;
+
+  glGetProgramiv(program, GL_LINK_STATUS, &success);
+
+  log_gl_error("glGetProgramiv GL_LINK_STATUS");
+
+  log_program_info(program);
+
+  if (!success) {
+    wlr_log(WLR_ERROR, "Shader program linking failed");
+
+    glDeleteProgram(program);
+    glDeleteShader(vs);
+    glDeleteShader(fs);
+
+    return 0;
+  }
+
+  wlr_log(WLR_DEBUG, "Shader program linked successfully: %u", program);
+
+  /*
+   * Shaders can be deleted after successful linking.
+   */
+  glDeleteShader(vs);
+  log_gl_error("glDeleteShader vertex");
+
+  glDeleteShader(fs);
+  log_gl_error("glDeleteShader fragment");
+
+  return program;
 }

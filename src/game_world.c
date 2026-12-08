@@ -1,18 +1,19 @@
 #include "game_world.h"
 #include "game_internal.h"
+#include "game_types.h"
 
 #include <stdbool.h>
 #include <stdio.h>
 
-#define MAP_PATH "assets/map.csv"
+#define MAP_PATH "assets/shipmap.csv"
 
 // Temporary player position and size.
-#define PLAYER_X 1350.0f
-#define PLAYER_Y 400.0f
+#define PLAYER_X 1800.0f
+#define PLAYER_Y 700.0f
 #define PLAYER_WIDTH 64.0f
 #define PLAYER_HEIGHT 64.0f
 
-#define PLAYER_SECONDS_PER_FRAME 0.1f
+#define PLAYER_SECONDS_PER_FRAME 0.15f
 
 #define SCREEN_WIDTH 1920.0f
 #define SCREEN_HEIGHT 1080.0f
@@ -29,8 +30,16 @@ void game_world_init(wayterra_game_t *game) {
   }
 
   // Initialize tilemap tileset.
-  game->tilemapSprite = (sprite_t){
-      .texturePath = "assets/tilesetTexture.png",
+  game->tilemapSprite = (tileset_t){
+      .texturePath = "shipTilesetTexture.png",
+      .texture = 0,
+      .tilesetSize = 3,
+      .tileWidth = 16,
+      .tileHeight = 16,
+  };
+
+  game->background = (sprite_t){
+      .texturePath = "planetBackground.png",
       .texture = 0,
       .inverted = false,
   };
@@ -46,18 +55,18 @@ void game_world_init(wayterra_game_t *game) {
                                    .height = PLAYER_HEIGHT,
                                },
                                (sprite_t){
-                                   .texturePath = "assets/playerAnim.png",
+                                   .texturePath = "elisePlayerAnim.png",
                                    .texture = 0,
                                    .inverted = false,
                                },
                                (animation_t){
                                    .row = 0,
-                                   .rowCount = 2,
-                                   .frameCount = 11,
-                                   .cellWidth = 64.0f,
-                                   .cellHeight = 64.0f,
-                                   .sheetWidth = 768.0f,
-                                   .sheetHeight = 128.0f,
+                                   .rowCount = 3,
+                                   .frameCount = 3,
+                                   .cellWidth = 32.0f,
+                                   .cellHeight = 32.0f,
+                                   .sheetWidth = 256.0f,
+                                   .sheetHeight = 96.0f,
                                    .currentFrame = 0,
                                    .timeToNextFrame = PLAYER_SECONDS_PER_FRAME,
                                    .enabled = false,

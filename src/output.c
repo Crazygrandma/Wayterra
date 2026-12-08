@@ -268,31 +268,13 @@ void server_new_output(struct wl_listener *listener, void *data) {
   output_layout_to_scene(output);
 }
 
-static void update_movement(wayterra_server_t *server, float delta_time) {
-  float dx = 0.0f;
-  float dy = 0.0f;
-
-  if (server->game.move_left)
-    dx -= PLAYER_SPEED;
-  if (server->game.move_right)
-    dx += PLAYER_SPEED;
-
-  if (server->game.move_up)
-    dy += PLAYER_SPEED;
-  if (server->game.move_down)
-    dy -= PLAYER_SPEED;
-
-  dx *= delta_time;
-  dy *= delta_time;
-
-  // Move clients in the opposite direction to simulate
-  // the world moving with the player.
+static void update_movement(wayterra_server_t *server, float dx, float dy) {
   struct wayterra_toplevel *toplevel;
 
   wl_list_for_each(toplevel, &server->toplevels, link) {
     wlr_scene_node_set_position(&toplevel->scene_tree->node,
-                                toplevel->scene_tree->node.x - (int)dx,
-                                toplevel->scene_tree->node.y + (int)dy);
+                                toplevel->scene_tree->node.x + (int)dx,
+                                toplevel->scene_tree->node.y - (int)dy);
   }
 }
 
@@ -365,8 +347,14 @@ void output_frame(struct wl_listener *listener, void *data) {
       server->last_frame_time = current_time;
       server->frame_time_initialized = true;
 
-      update_movement(server, (float)delta_time);
-      game_update(&server->game, (float)delta_time);
+      float previous_x = server->game.player->transform.x;
+      float previous_y = server->game.player->transform.y;
+
+      game_update(&server->game, delta_time);
+
+      float dx = server->game.player->transform.x - previous_x;
+      float dy = server->game.player->transform.y - previous_y;
+      update_movement(server, dx, dy);
       renderer_draw_frame(r, &server->game, game_buffer->width,
                           game_buffer->height);
     }

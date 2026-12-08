@@ -5,7 +5,7 @@
 void init_tilemap_shader(tilemap_shader_t *shader) {
 
   shader->base.program = create_shader_program_from_files(
-      "shaders/vertex.glsl", "shaders/tilemap.glsl");
+      "src/shaders/vertex.glsl", "src/shaders/tilemap.glsl");
 
   if (!shader->base.program) {
     wlr_log(WLR_ERROR, "Failed to create shader program");
@@ -26,13 +26,16 @@ void init_tilemap_shader(tilemap_shader_t *shader) {
   shader->base.modelLoc = glGetUniformLocation(shader->base.program, "uModel");
 
   shader->tile_id_loc = glGetUniformLocation(shader->base.program, "tileId");
+  shader->tileset_size_loc =
+      glGetUniformLocation(shader->base.program, "tilesetSize");
 }
 
 #define TILE_SIZE 16.0f
 
 static void draw_tile(wayterra_renderer_t *r, tilemap_shader_t *shader,
-                      const sprite_t *sprite, int x, int y, int tileId) {
-  if (sprite->texture == 0 || tileId == TILE_AIR) {
+                      const tileset_t *tileset, int x, int y, int tileId) {
+
+  if (tileset->texture == 0 || tileId == TILE_AIR) {
     return;
   }
 
@@ -53,9 +56,10 @@ static void draw_tile(wayterra_renderer_t *r, tilemap_shader_t *shader,
   // Select the tile within the tileset.
   glUniform1f(shader->tile_id_loc, (GLfloat)tileId);
 
+  glUniform1f(shader->tileset_size_loc, tileset->tilesetSize);
   // Bind the tileset texture.
   glActiveTexture(GL_TEXTURE0);
-  glBindTexture(GL_TEXTURE_2D, sprite->texture);
+  glBindTexture(GL_TEXTURE_2D, tileset->texture);
   glUniform1i(shader->textureLoc, 0);
 
   // Draw the unit quad.

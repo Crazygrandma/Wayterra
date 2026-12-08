@@ -1,5 +1,6 @@
-#include <stdlib.h>
-
+#include <stdio.h>  // perror()
+#include <stdlib.h> // setenv()
+#include <unistd.h> // fork(), execl()
 #include <wayland-server-protocol.h>
 #include <wlr/backend.h>
 
@@ -19,7 +20,7 @@
 
 void setup(wayterra_server_t *server) {
   /* Logging */
-  wlr_log_init(WLR_DEBUG, NULL);
+  wlr_log_init(WLR_SILENT, NULL);
 
   /* Wayland display */
   server->wl_display = wl_display_create();
@@ -148,8 +149,22 @@ void run(wayterra_server_t *server) {
 
   wlr_log(WLR_INFO, "WAYLAND_DISPLAY=%s", socket);
 
-  setenv("WAYLAND_DISPLAY", socket, 1);
+  setenv("WAYLAND_DISPLAY", socket, true);
 
+  // // Open welcome page
+  // const char *startup_cmd =
+  //     "kitty cha /home/moviemakerhd/dev/wayterra/welcome.html";
+  // if (startup_cmd) {
+  //   pid_t pid = fork();
+  //
+  //   if (pid == 0) {
+  //     execl("/bin/sh", "sh", "-c", startup_cmd, (char *)NULL);
+  //     perror("execl");
+  //     _exit(EXIT_FAILURE);
+  //   } else if (pid < 0) {
+  //     perror("fork");
+  //   }
+  // }
   /* Start backend (enumerates outputs/inputs, takes DRM master, etc.) */
   if (!wlr_backend_start(server->backend))
     die("startup: wlr_backend_start");

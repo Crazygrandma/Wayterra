@@ -22,6 +22,12 @@ typedef struct {
   GLint textureLoc;
 } sprite_shader_t;
 
+// Sprite Shader
+typedef struct {
+  sprite_shader_base_t base;
+  GLint textureLoc;
+} background_shader_t;
+
 typedef struct {
   sprite_shader_base_t base;
   GLint loc_animationTexture;
@@ -39,6 +45,7 @@ typedef struct {
   sprite_shader_base_t base;
   GLint textureLoc;
   GLint tile_id_loc;
+  GLint tileset_size_loc;
 } tilemap_shader_t;
 
 typedef struct wayterra_renderer {
@@ -48,6 +55,7 @@ typedef struct wayterra_renderer {
   sprite_shader_t spriteShader;
   animated_sprite_shader_t animatedSpriteShader;
   tilemap_shader_t tilemapShader;
+  background_shader_t backgroundShader;
 
   bool initialized;
 } wayterra_renderer_t;

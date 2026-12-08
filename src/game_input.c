@@ -20,14 +20,14 @@ static void update_player_animation(wayterra_game_t *game) {
   if (walking) {
     if (player->animation.row != 1 || !player->animation.enabled) {
       player->animation.row = 1;
-      player->animation.frameCount = 8;
+      player->animation.frameCount = 6;
       player->animation.currentFrame = 0;
       player->animation.enabled = true;
     }
   } else {
     if (player->animation.row != 0 || player->animation.enabled) {
       player->animation.row = 0;
-      player->animation.frameCount = 11;
+      player->animation.frameCount = 3;
       player->animation.currentFrame = 0;
       player->animation.enabled = false;
     }

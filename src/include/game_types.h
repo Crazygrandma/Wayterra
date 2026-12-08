@@ -4,35 +4,45 @@
 #include <stdbool.h>
 
 typedef struct {
-    float x;
-    float y;
-    float z;
+  float x;
+  float y;
+  float z;
 
-    float width;
-    float height;
+  float width;
+  float height;
 } transform_t;
 
 typedef struct {
-    const char *texturePath;
-    unsigned int texture;
-    bool inverted;
+  const char *texturePath;
+  unsigned int texture;
+  bool inverted;
 } sprite_t;
 
 typedef struct {
-    int row;
-    int rowCount;
-    int frameCount;
+  const char *texturePath;
+  unsigned int texture;
 
-    float cellWidth;
-    float cellHeight;
+  int tilesetSize; // Number of tiles per row/column
+  int tileWidth;   // Pixel width of an individual tile
+  int tileHeight;  // Pixel height of an individual tile
 
-    float sheetWidth;
-    float sheetHeight;
+} tileset_t;
 
-    int currentFrame;
-    float timeToNextFrame;
+typedef struct {
+  int row;
+  int rowCount;
+  int frameCount;
 
-    bool enabled;
+  float cellWidth;
+  float cellHeight;
+
+  float sheetWidth;
+  float sheetHeight;
+
+  int currentFrame;
+  float timeToNextFrame;
+
+  bool enabled;
 } animation_t;
 
 #endif

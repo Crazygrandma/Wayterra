@@ -5,10 +5,9 @@ varying vec2 vUV;
 
 uniform sampler2D tilesetTexture;
 uniform float tileId;
-
+uniform float tilesetSize;
 void main()
 {
-    float tilesetSize = 8.0;
     float tileSize = 1.0 / tilesetSize;
 
     float column = mod(tileId, tilesetSize);
