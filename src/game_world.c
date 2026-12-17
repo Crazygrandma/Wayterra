@@ -8,8 +8,8 @@
 #define MAP_PATH "assets/shipmap.csv"
 
 // Temporary player position and size.
-#define PLAYER_X 1800.0f
-#define PLAYER_Y 700.0f
+#define PLAYER_X 0.0f
+#define PLAYER_Y 0.0f
 #define PLAYER_WIDTH 64.0f
 #define PLAYER_HEIGHT 64.0f
 
@@ -20,55 +20,71 @@
 
 void game_world_init(wayterra_game_t *game) {
 
-  // Initialize map with air tiles.
-  init_map(&game->map);
+  game_object_t *object = game_scene_add_object(&game->scene);
 
-  // Load map data from CSV.
-  if (!load_map(&game->map, MAP_PATH)) {
-    fprintf(stderr, "Failed to load world map!\n");
-    return;
-  }
+  component_t *transform =
+      game_object_add_component(object, COMPONENT_TRANSFORM);
 
-  // Initialize tilemap tileset.
-  game->tilemapSprite = (tileset_t){
-      .texturePath = "shipTilesetTexture.png",
-      .texture = 0,
-      .tilesetSize = 3,
-      .tileWidth = 16,
-      .tileHeight = 16,
+  transform->data.transform = (transform_component_t){
+      .x = 100,
+      .y = 100,
+      .width = 32,
+      .height = 32,
   };
+  // // Initialize map with air tiles.
+  // init_map(&game->map);
+  //
+  // // Load map data from CSV.
+  // if (!load_map(&game->map, MAP_PATH)) {
+  //   fprintf(stderr, "Failed to load world map!\n");
+  //   return;
+  // }
+  //
+  // // Initialize tilemap tileset.
+  // game->tilemapSprite = (tileset_t){
+  //     .texturePath = "shipTilesetTexture.png",
+  //     .texture = 0,
+  //     .tilesetSize = 3,
+  //     .tileWidth = 16,
+  //     .tileHeight = 16,
+  // };
 
   game->background = (sprite_t){
-      .texturePath = "planetBackground.png",
+      .texturePath = "staticBackground.png",
       .texture = 0,
       .inverted = false,
   };
-
-  // Initialize player.
-  game->player =
-      game_add_animated_sprite(game,
-                               (transform_t){
-                                   .x = PLAYER_X,
-                                   .y = PLAYER_Y,
-                                   .z = 0.0f,
-                                   .width = PLAYER_WIDTH,
-                                   .height = PLAYER_HEIGHT,
-                               },
-                               (sprite_t){
-                                   .texturePath = "elisePlayerAnim.png",
-                                   .texture = 0,
-                                   .inverted = false,
-                               },
-                               (animation_t){
-                                   .row = 0,
-                                   .rowCount = 3,
-                                   .frameCount = 3,
-                                   .cellWidth = 32.0f,
-                                   .cellHeight = 32.0f,
-                                   .sheetWidth = 256.0f,
-                                   .sheetHeight = 96.0f,
-                                   .currentFrame = 0,
-                                   .timeToNextFrame = PLAYER_SECONDS_PER_FRAME,
-                                   .enabled = false,
-                               });
+  //
+  // // // Initialize player
+  // transform_t player_transform = {
+  //     .x = 100.0f,
+  //     .y = 100.0f,
+  //     .width = 40.0f,
+  //     .height = 40.0f,
+  // };
+  //
+  // sprite_t player_sprite = {
+  //     .texturePath = "elisePlayerAnim.png",
+  //     .texture = 0,
+  //     .inverted = false,
+  // };
+  //
+  // animation_t player_animation = {
+  //     .row = 0,
+  //     .rowCount = 3,
+  //     .frameCount = 3,
+  //     .cellWidth = 32.0f,
+  //     .cellHeight = 32.0f,
+  //     .sheetWidth = 256.0f,
+  //     .sheetHeight = 96.0f,
+  //     .currentFrame = 0,
+  //     .timeToNextFrame = PLAYER_SECONDS_PER_FRAME,
+  //     .enabled = false,
+  // };
+  //
+  // if (game_add_player(game, player_transform, player_sprite,
+  //                     player_animation) == NULL) {
+  //   fprintf(stderr, "Failed to initialize player!\n");
+  //   return;
+  // }
 }

@@ -1,84 +1,104 @@
 #include "game_internal.h"
-game_object_t *game_scene_add_object(
-    game_scene_t *scene,
-    game_object_type_t type)
-{
-    if (scene == NULL || scene->count >= MAX_GAME_OBJECTS) {
-        return NULL;
-    }
+#include <stdlib.h>
 
-    game_object_t *object = &scene->objects[scene->count++];
+component_t *game_object_add_component(game_object_t *object,
+                                       component_type_t type) {
 
-    *object = (game_object_t){
-        .type = type,
-    };
+  if (object == NULL || object->component_count >= MAX_COMPONENTS) {
+    return NULL;
+  }
 
-    return object;
+  component_t *component = &object->components[object->component_count++];
+
+  *component = (component_t){
+      .type = type,
+  };
+
+  return component;
 }
 
-tile_t *game_add_tile(
-    wayterra_game_t *game,
-    transform_t transform,
-    sprite_t sprite,
-    int id)
-{
-    game_object_t *object = game_scene_add_object(
-        &game->scene,
-        GAME_OBJECT_TILE);
+component_t *game_object_get_component(game_object_t *object,
+                                       component_type_t type) {
 
-    if (object == NULL) {
-        return NULL;
+  for (size_t i = 0; i < object->component_count; i++) {
+    if (object->components[i].type == type) {
+      return &object->components[i];
     }
+  }
 
-    object->data.tile = (tile_t){
-        .transform = transform,
-        .sprite = sprite,
-        .id = id,
-    };
+  return NULL;
+}
+game_object_t *game_scene_add_object(game_scene_t *scene) {
+  if (scene == NULL || scene->count >= MAX_GAME_OBJECTS) {
+    return NULL;
+  }
 
-    return &object->data.tile;
+  game_object_t *object = &scene->objects[scene->count++];
+
+  return object;
 }
 
-animated_sprite_t *game_add_animated_sprite(
-    wayterra_game_t *game,
-    transform_t transform,
-    sprite_t sprite,
-    animation_t animation)
-{
-    game_object_t *object = game_scene_add_object(
-        &game->scene,
-        GAME_OBJECT_ANIMATED_SPRITE);
-
-    if (object == NULL) {
-        return NULL;
-    }
-
-    object->data.animated_sprite = (animated_sprite_t){
-        .transform = transform,
-        .sprite = sprite,
-        .animation = animation,
-    };
-
-    return &object->data.animated_sprite;
-}
-
-game_sprite_t *game_add_sprite(
-    wayterra_game_t *game,
-    transform_t transform,
-    sprite_t sprite)
-{
-    game_object_t *object = game_scene_add_object(
-        &game->scene,
-        GAME_OBJECT_SPRITE);
-
-    if (object == NULL) {
-        return NULL;
-    }
-
-    object->data.sprite = (game_sprite_t){
-        .transform = transform,
-        .sprite = sprite,
-    };
-
-    return &object->data.sprite;
-}
+// player_t *game_add_player(wayterra_game_t *game, transform_t transform,
+//                           sprite_t sprite, animation_t animation) {
+//   if (game == NULL) {
+//     return NULL;
+//   }
+//
+//   player_t *player = calloc(1, sizeof(player_t));
+//
+//   if (player == NULL) {
+//     return NULL;
+//   }
+//
+//   player->x = transform.x;
+//   player->y = transform.y;
+//   player->width = transform.width;
+//   player->height = transform.height;
+//
+//   player->sprite = (animated_sprite_t){
+//       .transform = transform,
+//       .sprite = sprite,
+//       .animation = animation,
+//   };
+//
+//   game->player = player;
+//
+//   return player;
+// }
+//
+// animated_sprite_t *game_add_animated_sprite(wayterra_game_t *game,
+//                                             transform_t transform,
+//                                             sprite_t sprite,
+//                                             animation_t animation) {
+//   game_object_t *object =
+//       game_scene_add_object(&game->scene, GAME_OBJECT_ANIMATED_SPRITE);
+//
+//   if (object == NULL) {
+//     return NULL;
+//   }
+//
+//   object->data.animated_sprite = (animated_sprite_t){
+//       .transform = transform,
+//       .sprite = sprite,
+//       .animation = animation,
+//   };
+//
+//   return &object->data.animated_sprite;
+// }
+//
+// game_sprite_t *game_add_sprite(wayterra_game_t *game, transform_t transform,
+//                                sprite_t sprite) {
+//   game_object_t *object =
+//       game_scene_add_object(&game->scene, GAME_OBJECT_SPRITE);
+//
+//   if (object == NULL) {
+//     return NULL;
+//   }
+//
+//   object->data.sprite = (game_sprite_t){
+//       .transform = transform,
+//       .sprite = sprite,
+//   };
+//
+//   return &object->data.sprite;
+// }

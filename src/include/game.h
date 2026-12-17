@@ -7,6 +7,23 @@
 #include <stdbool.h>
 
 typedef struct {
+  // Physics
+  float x;
+  float y;
+  float width;
+  float height;
+
+  float velocity_x;
+  float velocity_y;
+
+  bool grounded;
+
+  // Visual representation
+  animated_sprite_t sprite;
+
+} player_t;
+
+typedef struct {
   game_scene_t scene;
 
   sprite_t background;
@@ -16,7 +33,7 @@ typedef struct {
   // Tilemap tileset
   tileset_t tilemapSprite;
   // Player
-  animated_sprite_t *player;
+  player_t *player;
 
   float velocity_x;
   float velocity_y;

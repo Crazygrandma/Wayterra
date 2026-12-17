@@ -273,8 +273,8 @@ static void update_movement(wayterra_server_t *server, float dx, float dy) {
 
   wl_list_for_each(toplevel, &server->toplevels, link) {
     wlr_scene_node_set_position(&toplevel->scene_tree->node,
-                                toplevel->scene_tree->node.x + (int)dx,
-                                toplevel->scene_tree->node.y - (int)dy);
+                                toplevel->scene_tree->node.x - (int)dx,
+                                toplevel->scene_tree->node.y + (int)dy);
   }
 }
 
@@ -347,14 +347,14 @@ void output_frame(struct wl_listener *listener, void *data) {
       server->last_frame_time = current_time;
       server->frame_time_initialized = true;
 
-      float previous_x = server->game.player->transform.x;
-      float previous_y = server->game.player->transform.y;
+      // float previous_x = server->game.player->x;
+      // float previous_y = server->game.player->y;
 
       game_update(&server->game, delta_time);
 
-      float dx = server->game.player->transform.x - previous_x;
-      float dy = server->game.player->transform.y - previous_y;
-      update_movement(server, dx, dy);
+      // float dx = server->game.player->x - previous_x;
+      // float dy = server->game.player->y - previous_y;
+      // update_movement(server, dx, dy);
       renderer_draw_frame(r, &server->game, game_buffer->width,
                           game_buffer->height);
     }

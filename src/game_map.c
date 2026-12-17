@@ -1,5 +1,5 @@
 #include "game_map.h"
-
+#include <math.h>
 #include <stdio.h>
 
 // Initialize all chunks with air tiles.
@@ -50,3 +50,33 @@ int load_map(map_t *map, const char *filename) {
   fclose(file);
   return 1;
 }
+
+int world_to_tile(float position) { return (int)floorf(position / TILE_SIZE); }
+
+tile_type_t get_tile(map_t *map, int tile_x, int tile_y) {
+  if (map == NULL) {
+    return TILE_AIR;
+  }
+
+  // Map boundaries
+  if (tile_x < 0 || tile_x >= MAP_WIDTH || tile_y < 0 || tile_y >= MAP_HEIGHT) {
+    return TILE_AIR;
+  }
+
+  int chunk_x = tile_x / CHUNK_WIDTH;
+  int chunk_y = tile_y / CHUNK_HEIGHT;
+
+  int local_x = tile_x % CHUNK_WIDTH;
+  int local_y = tile_y % CHUNK_HEIGHT;
+
+  return map->chunks[chunk_y][chunk_x].tiles[local_y][local_x];
+}
+
+tile_type_t get_tile_at_position(map_t *map, float world_x, float world_y) {
+  int tile_x = world_to_tile(world_x);
+  int tile_y = world_to_tile(world_y);
+
+  return get_tile(map, tile_x, tile_y);
+}
+
+int is_tile_solid(tile_type_t tile) { return tile != TILE_AIR; }

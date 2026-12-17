@@ -71,7 +71,7 @@ void tilemap_renderer_draw(wayterra_renderer_t *r, wayterra_game_t *game,
   tilemap_shader_t *shader = &r->tilemapShader;
 
   glUseProgram(shader->base.program);
-  setup_vertex_attributes(r, &shader->base);
+  setup_vertex_attributes(r->vbo, &shader->base);
 
   // Projection matrix
   mat4 projection;
@@ -95,13 +95,12 @@ void tilemap_renderer_draw(wayterra_renderer_t *r, wayterra_game_t *game,
 
   // Center the camera on the player.
   if (game->player != NULL) {
-    vec3 camera_offset = {width / (2.0f * scale) - game->player->transform.x -
-                              game->player->transform.width / 2.0f,
+    vec3 camera_offset = {
+        width / (2.0f * scale) - game->player->x - game->player->width / 2.0f,
 
-                          height / (2.0f * scale) - game->player->transform.y -
-                              game->player->transform.height / 2.0f,
+        height / (2.0f * scale) - game->player->y - game->player->height / 2.0f,
 
-                          0.0f};
+        0.0f};
 
     glm_translate(view, camera_offset);
   }

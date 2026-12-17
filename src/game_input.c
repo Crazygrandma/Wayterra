@@ -2,34 +2,34 @@
 #include "config.h"
 
 static void update_player_animation(wayterra_game_t *game) {
-  animated_sprite_t *player = game->player;
-
-  if (player == NULL) {
+  if (game == NULL || game->player == NULL) {
     return;
   }
 
+  animated_sprite_t *sprite = &game->player->sprite;
+
   // Face the direction of movement.
   if (game->move_left) {
-    player->sprite.inverted = true;
+    sprite->sprite.inverted = true;
   } else if (game->move_right) {
-    player->sprite.inverted = false;
+    sprite->sprite.inverted = false;
   }
 
   bool walking = game->move_left || game->move_right;
 
   if (walking) {
-    if (player->animation.row != 1 || !player->animation.enabled) {
-      player->animation.row = 1;
-      player->animation.frameCount = 6;
-      player->animation.currentFrame = 0;
-      player->animation.enabled = true;
+    if (sprite->animation.row != 1 || !sprite->animation.enabled) {
+      sprite->animation.row = 1;
+      sprite->animation.frameCount = 6;
+      sprite->animation.currentFrame = 0;
+      sprite->animation.enabled = true;
     }
   } else {
-    if (player->animation.row != 0 || player->animation.enabled) {
-      player->animation.row = 0;
-      player->animation.frameCount = 3;
-      player->animation.currentFrame = 0;
-      player->animation.enabled = false;
+    if (sprite->animation.row != 0 || sprite->animation.enabled) {
+      sprite->animation.row = 0;
+      sprite->animation.frameCount = 3;
+      sprite->animation.currentFrame = 0;
+      sprite->animation.enabled = false;
     }
   }
 }

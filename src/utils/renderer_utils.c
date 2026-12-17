@@ -6,9 +6,8 @@
 #include <stdlib.h>
 #include <wlr/util/log.h>
 
-void setup_vertex_attributes(wayterra_renderer_t *r,
-                             sprite_shader_base_t *shader) {
-  glBindBuffer(GL_ARRAY_BUFFER, r->vbo);
+void setup_vertex_attributes(GLuint vbo, sprite_shader_base_t *shader) {
+  glBindBuffer(GL_ARRAY_BUFFER, vbo);
 
   GLsizei stride = 4 * sizeof(float);
 

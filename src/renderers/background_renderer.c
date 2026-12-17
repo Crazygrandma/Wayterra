@@ -16,7 +16,6 @@ void init_background_shader(background_shader_t *shader) {
   wlr_log(WLR_DEBUG, "Shader program: %u", shader->base.program);
 
   shader->base.posLoc = glGetAttribLocation(shader->base.program, "aPos");
-
   shader->base.uvLoc = glGetAttribLocation(shader->base.program, "aUV");
 
   shader->textureLoc =
@@ -24,48 +23,32 @@ void init_background_shader(background_shader_t *shader) {
 
   shader->base.projectionLoc =
       glGetUniformLocation(shader->base.program, "uProjection");
-
-  shader->base.modelLoc = glGetUniformLocation(shader->base.program, "uModel");
-}
-
-static void draw_background(background_shader_t *shader, const sprite_t *sprite,
-                            int width, int height) {
-  if (sprite->texture == 0) {
-    return;
-  }
-
-  mat4 model;
-  glm_mat4_identity(model);
-
-  vec3 scale = {width, height, 1.0f};
-
-  glm_scale(model, scale);
-
-  glUniformMatrix4fv(shader->base.modelLoc, 1, GL_FALSE,
-                     (const GLfloat *)model);
-
-  glBindTexture(GL_TEXTURE_2D, sprite->texture);
-  glUniform1i(shader->textureLoc, 0);
-
-  glDrawArrays(GL_TRIANGLES, 0, 6);
 }
 
 void background_renderer_draw(wayterra_renderer_t *r, wayterra_game_t *game,
                               int width, int height) {
   background_shader_t *shader = &r->backgroundShader;
 
+  if (game->background.texture == 0) {
+    return;
+  }
+
   glUseProgram(shader->base.program);
-  setup_vertex_attributes(r, &shader->base);
+  setup_vertex_attributes(r->vbo, &shader->base);
 
-  // Projection matrix
+  // Normalized projection (0.0 - 1.0)
   mat4 projection;
-
-  glm_ortho(0.0f, (float)width, (float)height, 0.0f, -1.0f, 1.0f, projection);
+  glm_ortho(0.0f, 1.0f, 1.0f, 0.0f, -1.0f, 1.0f, projection);
 
   glUniformMatrix4fv(shader->base.projectionLoc, 1, GL_FALSE,
                      (const GLfloat *)projection);
 
-  draw_background(shader, &game->background, width, height);
+  // Texture
+  glBindTexture(GL_TEXTURE_2D, game->background.texture);
+  glUniform1i(shader->textureLoc, 0);
+
+  // Draw fullscreen quad
+  glDrawArrays(GL_TRIANGLES, 0, 6);
 
   glDisableVertexAttribArray(shader->base.posLoc);
   glDisableVertexAttribArray(shader->base.uvLoc);

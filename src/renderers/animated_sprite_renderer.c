@@ -93,7 +93,7 @@ void animated_sprite_renderer_draw(wayterra_renderer_t *r,
   animated_sprite_shader_t *animatedShader = &r->animatedSpriteShader;
 
   glUseProgram(animatedShader->base.program);
-  setup_vertex_attributes(r, &animatedShader->base);
+  setup_vertex_attributes(r->vbo, &animatedShader->base);
 
   // Pass uTime
   glUniform1f(animatedShader->loc_time, (GLfloat)game->timer);
@@ -120,13 +120,12 @@ void animated_sprite_renderer_draw(wayterra_renderer_t *r,
 
   // Center the camera on the player.
   if (game->player != NULL) {
-    vec3 camera_offset = {width / (2.0f * scale) - game->player->transform.x -
-                              game->player->transform.width / 2.0f,
+    vec3 camera_offset = {
+        width / (2.0f * scale) - game->player->x - game->player->width / 2.0f,
 
-                          height / (2.0f * scale) - game->player->transform.y -
-                              game->player->transform.height / 2.0f,
+        height / (2.0f * scale) - game->player->y - game->player->height / 2.0f,
 
-                          0.0f};
+        0.0f};
 
     glm_translate(view, camera_offset);
   }
@@ -136,21 +135,6 @@ void animated_sprite_renderer_draw(wayterra_renderer_t *r,
 
   glEnable(GL_BLEND);
   glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-  // Draw animated sprites.
-  for (size_t i = 0; i < game->scene.count; i++) {
-    game_object_t *object = &game->scene.objects[i];
-
-    if (object->type != GAME_OBJECT_ANIMATED_SPRITE) {
-      continue;
-    }
-
-    animated_sprite_t *animated_sprite_object = &object->data.animated_sprite;
-
-    draw_animated_sprite(
-        r, &r->animatedSpriteShader, &animated_sprite_object->transform,
-        &animated_sprite_object->sprite, &animated_sprite_object->animation);
-  }
   glDisableVertexAttribArray(animatedShader->base.posLoc);
 
   glDisableVertexAttribArray(animatedShader->base.uvLoc);

@@ -60,9 +60,7 @@ typedef struct wayterra_renderer {
   bool initialized;
 } wayterra_renderer_t;
 
-void initialize_renderer(wayterra_renderer_t *r, wayterra_game_t *game,
-                         int width, int height);
-
+void initialize_renderer(wayterra_renderer_t *r, wayterra_game_t *game);
 void renderer_draw_frame(wayterra_renderer_t *r, wayterra_game_t *game,
                          int width, int height);
 

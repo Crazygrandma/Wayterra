@@ -47,52 +47,48 @@ void game_init(wayterra_game_t *game) {
 
   game->last_time = get_time();
   game->movement_mode = true;
-  game->cameraZoom = 6.0f;
+  game->cameraZoom = 3.0f;
   game->grounded = false;
 
   game_world_init(game);
 }
 
 void game_update(wayterra_game_t *game, float delta_time) {
-  if (game == NULL) {
+  if (game == NULL || game->player == NULL) {
     return;
   }
 
   game->timer += delta_time;
 
-  if (game->player == NULL) {
-    return;
-  }
-
   // Horizontal movement
-  game->velocity_x = 0.0f;
-
   if (game->move_right)
-    game->velocity_x += PLAYER_SPEED;
+    game->player->x += PLAYER_SPEED * delta_time;
+
   if (game->move_left)
-    game->velocity_x -= PLAYER_SPEED;
+    game->player->x -= PLAYER_SPEED * delta_time;
 
-  // Apply gravity
-  game->velocity_y -= GRAVITY * delta_time;
+  // Vertical movement
+  if (game->move_up)
+    game->player->y += PLAYER_SPEED * delta_time;
 
-  // Vertical input (temporary until jumping is implemented)
-
-  if (game->move_up && game->grounded) {
-    game->velocity_y = JUMP_FORCE;
-  }
   if (game->move_down)
-    game->velocity_y -= PLAYER_SPEED * delta_time;
+    game->player->y -= PLAYER_SPEED * delta_time;
+  //
+  // // Get player tile boundaries
+  // int left = world_to_tile(game->player->transform.x);
+  // int right = world_to_tile(game->player->transform.x +
+  //                           game->player->transform.width - 1);
+  //
+  // int top = world_to_tile(game->player->transform.y);
+  // int bottom = world_to_tile(game->player->transform.y +
+  //                            game->player->transform.height - 1);
 
-  // Update position
-  game->player->transform.x += game->velocity_x * delta_time;
-  game->player->transform.y += game->velocity_y * delta_time;
-
-  // Floor collision
-  if (game->player->transform.y <= FLOOR_Y) {
-    game->player->transform.y = FLOOR_Y;
-    game->velocity_y = 0.0f;
-    game->grounded = true;
-  } else {
-    game->grounded = false;
-  }
+  // // Print occupied tiles
+  // for (int y = top; y <= bottom; y++) {
+  //   for (int x = left; x <= right; x++) {
+  //     tile_type_t tile = get_tile(&game->map, x, y);
+  //
+  //     printf("Tile [%d, %d]: %d\n", x, y, tile);
+  //   }
+  // }
 }
