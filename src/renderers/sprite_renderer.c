@@ -1,6 +1,5 @@
 #include "renderers/sprite_renderer.h"
 #include "game_internal.h"
-#include "game_scene.h"
 #include "renderer_utils.h"
 
 #include <wlr/util/log.h>
@@ -34,7 +33,7 @@ void init_sprite_shader(sprite_shader_t *shader) {
 static void draw_sprite(wayterra_renderer_t *r, sprite_shader_t *shader,
                         const transform_component_t *transform,
                         const sprite_component_t *sprite) {
-  if (sprite->sprite.texture == 0) {
+  if (sprite->texture == 0) {
     return;
   }
 
@@ -52,7 +51,7 @@ static void draw_sprite(wayterra_renderer_t *r, sprite_shader_t *shader,
                      (const GLfloat *)model);
 
   glActiveTexture(GL_TEXTURE0);
-  glBindTexture(GL_TEXTURE_2D, sprite->sprite.texture);
+  glBindTexture(GL_TEXTURE_2D, sprite->texture);
   glUniform1i(shader->textureLoc, 0);
 
   glDrawArrays(GL_TRIANGLES, 0, 6);
@@ -72,23 +71,8 @@ void sprite_renderer_draw(wayterra_renderer_t *r, wayterra_game_t *game,
   glUniformMatrix4fv(shader->base.projectionLoc, 1, GL_FALSE,
                      (const GLfloat *)projection);
 
-  // View matrix
   mat4 view;
-  glm_mat4_identity(view);
-
-  float scale = game->cameraZoom;
-  vec3 zoom = {scale, scale, 1.0f};
-  glm_scale(view, zoom);
-
-  // Center camera on player
-  if (game->player != NULL) {
-    vec3 camera_offset = {
-        width / (2.0f * scale) - game->player->x - game->player->width / 2.0f,
-        height / (2.0f * scale) - game->player->y - game->player->height / 2.0f,
-        0.0f};
-
-    glm_translate(view, camera_offset);
-  }
+  camera_get_view_matrix(&game->camera, view, width, height);
 
   glUniformMatrix4fv(shader->base.viewLoc, 1, GL_FALSE, (const GLfloat *)view);
 

@@ -4,21 +4,6 @@
 #include <stdbool.h>
 
 typedef struct {
-  float x;
-  float y;
-  float z;
-
-  float width;
-  float height;
-} transform_t;
-
-typedef struct {
-  const char *texturePath;
-  unsigned int texture;
-  bool inverted;
-} sprite_t;
-
-typedef struct {
   const char *texturePath;
   unsigned int texture;
 

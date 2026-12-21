@@ -7,39 +7,30 @@
 #include <stdbool.h>
 
 typedef struct {
-  // Physics
   float x;
   float y;
-  float width;
-  float height;
+  float zoom;
 
-  float velocity_x;
-  float velocity_y;
-
-  bool grounded;
-
-  // Visual representation
-  animated_sprite_t sprite;
-
-} player_t;
+  game_object_t *target;
+} camera_t;
 
 typedef struct {
   game_scene_t scene;
 
-  sprite_t background;
   // World data
   map_t map;
 
   // Tilemap tileset
   tileset_t tilemapSprite;
-  // Player
-  player_t *player;
 
+  // Camera
+  camera_t camera;
+
+  // Player
   float velocity_x;
   float velocity_y;
 
   bool grounded;
-  float cameraZoom;
 
   double timer;
   double last_time;

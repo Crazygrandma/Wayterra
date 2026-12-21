@@ -5,6 +5,7 @@
 #include <cglm/cglm.h>
 #include <renderer.h>
 
+void camera_get_view_matrix(camera_t *camera, mat4 view, int width, int height);
 void setup_vertex_attributes(GLuint vbo, sprite_shader_base_t *shader);
 
 /* OpenGL error / shader log helpers (utils/renderer_utils.c) */

@@ -1,6 +1,7 @@
 #include "renderer_utils.h"
 #include "file_utils.h"
 #include "gl_utils.h"
+#include <game_internal.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,6 +21,42 @@ void setup_vertex_attributes(GLuint vbo, sprite_shader_base_t *shader) {
   glEnableVertexAttribArray(shader->uvLoc);
   glVertexAttribPointer(shader->uvLoc, 2, GL_FLOAT, GL_FALSE, stride,
                         (void *)(2 * sizeof(float)));
+}
+
+void camera_get_view_matrix(camera_t *camera, mat4 view, int width,
+                            int height) {
+  glm_mat4_identity(view);
+
+  float x = camera->x;
+  float y = camera->y;
+
+  // Follow target if assigned
+  if (camera->target) {
+    component_t *transform =
+        game_object_get_component(camera->target, COMPONENT_TRANSFORM);
+
+    if (transform) {
+      x = transform->data.transform.x;
+      y = transform->data.transform.y;
+    }
+  }
+
+  // Center camera on its position
+  vec3 offset = {
+      width / (2.0f * camera->zoom) - x,
+      height / (2.0f * camera->zoom) - y,
+      0.0f,
+  };
+
+  glm_translate(view, offset);
+
+  vec3 scale = {
+      camera->zoom,
+      camera->zoom,
+      1.0f,
+  };
+
+  glm_scale(view, scale);
 }
 
 void make_quad(float *dst, float x0, float y0, float x1, float y1) {

@@ -29,10 +29,6 @@ void background_renderer_draw(wayterra_renderer_t *r, wayterra_game_t *game,
                               int width, int height) {
   background_shader_t *shader = &r->backgroundShader;
 
-  if (game->background.texture == 0) {
-    return;
-  }
-
   glUseProgram(shader->base.program);
   setup_vertex_attributes(r->vbo, &shader->base);
 
@@ -44,7 +40,7 @@ void background_renderer_draw(wayterra_renderer_t *r, wayterra_game_t *game,
                      (const GLfloat *)projection);
 
   // Texture
-  glBindTexture(GL_TEXTURE_2D, game->background.texture);
+  // glBindTexture(GL_TEXTURE_2D, game->background.texture);
   glUniform1i(shader->textureLoc, 0);
 
   // Draw fullscreen quad

@@ -36,72 +36,77 @@ static void init_vertex_buffer(wayterra_renderer_t *r) {
 }
 
 static void init_textures(wayterra_renderer_t *r, wayterra_game_t *game) {
-  // Load tilemap texture separately.
-  // if (game->tilemapSprite.texture == 0 &&
-  //     game->tilemapSprite.texturePath != NULL) {
-  //   game->tilemapSprite.texture =
-  //   load_texture(game->tilemapSprite.texturePath);
-  // }
+  for (size_t i = 0; i < game->scene.count; i++) {
+    game_object_t *object = &game->scene.objects[i];
 
-  // Load game background texture
+    // Static sprite texture
+    component_t *sprite = game_object_get_component(object, COMPONENT_SPRITE);
 
-  if (game->background.texture == 0 && game->background.texturePath != NULL) {
-    game->background.texture = load_texture(game->background.texturePath);
+    if (sprite) {
+      sprite_component_t *data = &sprite->data.sprite;
+
+      if (data->texture == 0 && data->texturePath != NULL) {
+        data->texture = load_texture(data->texturePath);
+      }
+    }
+
+    // Animated sprite texture
+    component_t *animation =
+        game_object_get_component(object, COMPONENT_ANIMATION);
+
+    if (animation) {
+      animation_component_t *data = &animation->data.animation;
+
+      if (data->texture == 0 && data->texturePath != NULL) {
+        data->texture = load_texture(data->texturePath);
+      }
+    }
   }
-
-  // // Load scene object textures.
-  // for (size_t i = 0; i < game->scene.count; i++) {
-  //   game_object_t *object = &game->scene.objects[i];
-  //   sprite_t *sprite = NULL;
-  //
-  //   switch (object->type) {
-  //   case GAME_OBJECT_SPRITE:
-  //     sprite = &object->data.sprite.sprite;
-  //     break;
-  //
-  //   case GAME_OBJECT_ANIMATED_SPRITE:
-  //     sprite = &object->data.animated_sprite.sprite;
-  //     break;
-  //
-  //   case GAME_OBJECT_TILE:
-  //     continue;
-  //   }
-  //
-  //   if (sprite == NULL || sprite->texturePath == NULL) {
-  //     continue;
-  //   }
-  //
-  //   sprite->texture = load_texture(sprite->texturePath);
-  // }
 }
 
 void initialize_renderer(wayterra_renderer_t *r, wayterra_game_t *game) {
   wlr_log(WLR_DEBUG, "Initializing renderer");
 
   init_sprite_shader(&r->spriteShader);
-  // init_animated_sprite_shader(&r->animatedSpriteShader);
+  init_animated_sprite_shader(&r->animatedSpriteShader);
   // init_tilemap_shader(&r->tilemapShader);
-  init_background_shader(&r->backgroundShader);
+  // init_background_shader(&r->backgroundShader);
 
   if (!r->spriteShader.base.program) {
     return;
   }
-  // if (!r->animatedSpriteShader.base.program) {
-  //   return;
-  // }
+  if (!r->animatedSpriteShader.base.program) {
+    return;
+  }
   // if (!r->tilemapShader.base.program) {
   //   return;
   // }
-  if (!r->backgroundShader.base.program) {
-    return;
-  }
+  // if (!r->backgroundShader.base.program) {
+  //   return;
+  // }
 
   init_vertex_buffer(r);
   init_textures(r, game);
 
   r->initialized = true;
 }
+static void render_game_object(wayterra_renderer_t *r, wayterra_game_t *game,
+                               game_object_t *object, int width, int height) {
 
+  switch (object->render_type) {
+  case RENDER_TYPE_SPRITE:
+    sprite_renderer_draw(r, game, object, width, height);
+    break;
+
+  case RENDER_TYPE_ANIMATED_SPRITE:
+    animated_sprite_renderer_draw(r, game, object, width, height);
+    break;
+
+  case RENDER_TYPE_NONE:
+  default:
+    break;
+  }
+}
 void renderer_draw_frame(wayterra_renderer_t *r, wayterra_game_t *game,
                          int width, int height) {
   if (!r->initialized) {
@@ -117,34 +122,15 @@ void renderer_draw_frame(wayterra_renderer_t *r, wayterra_game_t *game,
 
   glEnable(GL_DEPTH_TEST);
   glDepthFunc(GL_LESS);
+
   glClearColor(0.298f, 0.267f, 0.650f, 1.0f);
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-  background_renderer_draw(r, game, width, height);
-  // for (size_t i = 0; i < game->scene.count; i++) {
-  //
-  //   game_object_t *object = &game->scene.objects[i];
-  //
-  //   component_t *material =
-  //       game_object_get_component(object, COMPONENT_MATERIAL);
-  //
-  //   if (!material)
-  //     continue;
-  //
-  //   switch (material->data.material.type) {
-  //   case MATERIAL_SPRITE:
-  //     sprite_renderer_draw(r, game, object, width, height);
-  //     break;
-  //
-  //   case MATERIAL_ANIMATED_SPRITE:
-  //     // animated_sprite_renderer_draw(r, object);
-  //     break;
-  //
-  //   case MATERIAL_TILEMAP:
-  //     // tilemap_renderer_draw(r, object);
-  //     break;
-  //   }
-  // }
-  // tilemap_renderer_draw(r, game, width, height);
-  //  animated_sprite_renderer_draw(r, game, width, height);
+  // background_renderer_draw(r, game, width, height);
+
+  for (size_t i = 0; i < game->scene.count; i++) {
+    game_object_t *object = &game->scene.objects[i];
+
+    render_game_object(r, game, object, width, height);
+  }
 }

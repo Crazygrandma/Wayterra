@@ -1,10 +1,11 @@
 #include "renderers/animated_sprite_renderer.h"
+#include "game_internal.h"
 #include "renderer.h"
 #include "renderer_utils.h"
 #include <wlr/util/log.h>
 
 void init_animated_sprite_shader(animated_sprite_shader_t *shader) {
-  wlr_log(WLR_DEBUG, "Initializing shader");
+  wlr_log(WLR_DEBUG, "Initializing animated sprite shader");
 
   shader->base.program = create_shader_program_from_files(
       "src/shaders/vertex.glsl", "src/shaders/spriteAnimation.glsl");
@@ -16,37 +17,45 @@ void init_animated_sprite_shader(animated_sprite_shader_t *shader) {
 
   wlr_log(WLR_DEBUG, "Shader program: %u", shader->base.program);
 
+  // Attributes
   shader->base.posLoc = glGetAttribLocation(shader->base.program, "aPos");
   shader->base.uvLoc = glGetAttribLocation(shader->base.program, "aUV");
 
+  // Matrices
   shader->base.projectionLoc =
       glGetUniformLocation(shader->base.program, "uProjection");
+
   shader->base.viewLoc = glGetUniformLocation(shader->base.program, "uView");
+
   shader->base.modelLoc = glGetUniformLocation(shader->base.program, "uModel");
 
+  // Spritesheet texture
   shader->loc_animationTexture =
-      glGetUniformLocation(shader->base.program, "animationTexture");
-  shader->loc_time = glGetUniformLocation(shader->base.program, "uTime");
-  shader->loc_inverted =
-      glGetUniformLocation(shader->base.program, "uInverted");
+      glGetUniformLocation(shader->base.program, "uTexture");
+
+  // Animation parameters
+  shader->loc_currentFrame =
+      glGetUniformLocation(shader->base.program, "uCurrentFrame");
 
   shader->loc_row = glGetUniformLocation(shader->base.program, "uRow");
+
+  shader->loc_framesPerRow =
+      glGetUniformLocation(shader->base.program, "uFramesPerRow");
+
   shader->loc_rowCount =
       glGetUniformLocation(shader->base.program, "uRowCount");
-  shader->loc_frameCount =
-      glGetUniformLocation(shader->base.program, "uFrameCount");
-  shader->loc_timePerFrame =
-      glGetUniformLocation(shader->base.program, "uTimePerFrame");
-  shader->loc_cellWidthUV =
-      glGetUniformLocation(shader->base.program, "uCellWidthUV");
+
+  // Rendering
+  shader->loc_inverted =
+      glGetUniformLocation(shader->base.program, "uInverted");
 }
 
 static void draw_animated_sprite(wayterra_renderer_t *r,
                                  animated_sprite_shader_t *shader,
-                                 const transform_t *transform,
-                                 const sprite_t *sprite,
-                                 const animation_t *animation) {
-  if (sprite->texture == 0) {
+                                 const transform_component_t *transform,
+                                 const animation_component_t *animation) {
+
+  if (!animation->enabled || animation->texture == 0) {
     return;
   }
 
@@ -54,8 +63,7 @@ static void draw_animated_sprite(wayterra_renderer_t *r,
   mat4 model;
   glm_mat4_identity(model);
 
-  vec3 position = {transform->x, transform->y, transform->z};
-
+  vec3 position = {transform->x, transform->y, 1.0f};
   vec3 scale = {transform->width, transform->height, 0.0f};
 
   glm_translate(model, position);
@@ -64,80 +72,64 @@ static void draw_animated_sprite(wayterra_renderer_t *r,
   glUniformMatrix4fv(shader->base.modelLoc, 1, GL_FALSE,
                      (const GLfloat *)model);
 
-  // Sprite texture
+  // Spritesheet texture
   glActiveTexture(GL_TEXTURE0);
-  glBindTexture(GL_TEXTURE_2D, sprite->texture);
+  glBindTexture(GL_TEXTURE_2D, animation->texture);
   glUniform1i(shader->loc_animationTexture, 0);
 
   // Animation parameters
   glUniform1f(shader->loc_row, (GLfloat)animation->row);
-  glUniform1f(shader->loc_rowCount, (GLfloat)animation->rowCount);
-  glUniform1f(shader->loc_frameCount, (GLfloat)animation->frameCount);
-  glUniform1f(shader->loc_timePerFrame, animation->timeToNextFrame);
+  glUniform1f(shader->loc_framesPerRow, (GLfloat)animation->framesPerRow);
 
-  glUniform1i(shader->loc_inverted, sprite->inverted ? GL_TRUE : GL_FALSE);
-
-  // Horizontal cell size in UV space
-  float cellWidthUV = animation->sheetWidth > 0.0f
-                          ? animation->cellWidth / animation->sheetWidth
-                          : 1.0f;
-
-  glUniform1f(shader->loc_cellWidthUV, cellWidthUV);
+  glUniform1i(shader->loc_inverted, animation->inverted ? GL_TRUE : GL_FALSE);
 
   glDrawArrays(GL_TRIANGLES, 0, 6);
 }
 
 void animated_sprite_renderer_draw(wayterra_renderer_t *r,
-                                   wayterra_game_t *game, int width,
-                                   int height) {
-  animated_sprite_shader_t *animatedShader = &r->animatedSpriteShader;
+                                   wayterra_game_t *game, game_object_t *object,
+                                   int width, int height) {
 
-  glUseProgram(animatedShader->base.program);
-  setup_vertex_attributes(r->vbo, &animatedShader->base);
+  component_t *transform =
+      game_object_get_component(object, COMPONENT_TRANSFORM);
 
-  // Pass uTime
-  glUniform1f(animatedShader->loc_time, (GLfloat)game->timer);
+  component_t *animation =
+      game_object_get_component(object, COMPONENT_ANIMATION);
+
+  if (!transform || !animation) {
+    return;
+  }
+
+  animated_sprite_shader_t *shader = &r->animatedSpriteShader;
+
+  glUseProgram(shader->base.program);
+  setup_vertex_attributes(r->vbo, &shader->base);
 
   // Projection matrix
   mat4 projection;
 
   glm_ortho(0.0f, (float)width, (float)height, 0.0f, -1.0f, 1.0f, projection);
 
-  glUniformMatrix4fv(animatedShader->base.projectionLoc, 1, GL_FALSE,
+  glUniformMatrix4fv(shader->base.projectionLoc, 1, GL_FALSE,
                      (const GLfloat *)projection);
 
-  // Zoom first, then translate. cglm post-multiplies, so the view
-  // becomes S * T: the offset is applied in world (pre-zoom) units,
-  // which is what the camera_offset formula below assumes. Scaling
-  // after the translation (T * S) would divide the offset by `scale`
-  // and push the player off center by that factor.
+  // Camera
   mat4 view;
-  glm_mat4_identity(view);
 
-  float scale = game->cameraZoom;
-  vec3 zoom = {scale, scale, 1.0f};
-  glm_scale(view, zoom);
+  camera_get_view_matrix(&game->camera, view, width, height);
 
-  // Center the camera on the player.
-  if (game->player != NULL) {
-    vec3 camera_offset = {
-        width / (2.0f * scale) - game->player->x - game->player->width / 2.0f,
+  glUniformMatrix4fv(shader->base.viewLoc, 1, GL_FALSE, (const GLfloat *)view);
 
-        height / (2.0f * scale) - game->player->y - game->player->height / 2.0f,
-
-        0.0f};
-
-    glm_translate(view, camera_offset);
-  }
-
-  glUniformMatrix4fv(animatedShader->base.viewLoc, 1, GL_FALSE,
-                     (const GLfloat *)view);
-
+  // Blending
   glEnable(GL_BLEND);
   glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-  glDisableVertexAttribArray(animatedShader->base.posLoc);
 
-  glDisableVertexAttribArray(animatedShader->base.uvLoc);
+  // Draw
+  draw_animated_sprite(r, shader, &transform->data.transform,
+                       &animation->data.animation);
+
+  glDisableVertexAttribArray(shader->base.posLoc);
+  glDisableVertexAttribArray(shader->base.uvLoc);
 
   glBindBuffer(GL_ARRAY_BUFFER, 0);
   glUseProgram(0);

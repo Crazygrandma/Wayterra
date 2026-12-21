@@ -2,36 +2,36 @@
 #include "config.h"
 
 static void update_player_animation(wayterra_game_t *game) {
-  if (game == NULL || game->player == NULL) {
-    return;
-  }
-
-  animated_sprite_t *sprite = &game->player->sprite;
-
-  // Face the direction of movement.
-  if (game->move_left) {
-    sprite->sprite.inverted = true;
-  } else if (game->move_right) {
-    sprite->sprite.inverted = false;
-  }
-
-  bool walking = game->move_left || game->move_right;
-
-  if (walking) {
-    if (sprite->animation.row != 1 || !sprite->animation.enabled) {
-      sprite->animation.row = 1;
-      sprite->animation.frameCount = 6;
-      sprite->animation.currentFrame = 0;
-      sprite->animation.enabled = true;
-    }
-  } else {
-    if (sprite->animation.row != 0 || sprite->animation.enabled) {
-      sprite->animation.row = 0;
-      sprite->animation.frameCount = 3;
-      sprite->animation.currentFrame = 0;
-      sprite->animation.enabled = false;
-    }
-  }
+  // if (game == NULL || game->player == NULL) {
+  //   return;
+  // }
+  //
+  // animated_sprite_t *sprite = &game->player->sprite;
+  //
+  // // Face the direction of movement.
+  // if (game->move_left) {
+  //   sprite->sprite.inverted = true;
+  // } else if (game->move_right) {
+  //   sprite->sprite.inverted = false;
+  // }
+  //
+  // bool walking = game->move_left || game->move_right;
+  //
+  // if (walking) {
+  //   if (sprite->animation.row != 1 || !sprite->animation.enabled) {
+  //     sprite->animation.row = 1;
+  //     sprite->animation.frameCount = 6;
+  //     sprite->animation.currentFrame = 0;
+  //     sprite->animation.enabled = true;
+  //   }
+  // } else {
+  //   if (sprite->animation.row != 0 || sprite->animation.enabled) {
+  //     sprite->animation.row = 0;
+  //     sprite->animation.frameCount = 3;
+  //     sprite->animation.currentFrame = 0;
+  //     sprite->animation.enabled = false;
+  //   }
+  // }
 }
 
 bool game_handle_key(wayterra_game_t *game, xkb_keysym_t key,

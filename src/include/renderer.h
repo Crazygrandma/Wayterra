@@ -31,14 +31,11 @@ typedef struct {
 typedef struct {
   sprite_shader_base_t base;
   GLint loc_animationTexture;
-  GLint loc_animate;
-  GLint loc_time;
-  GLint loc_inverted;
+  GLint loc_currentFrame;
   GLint loc_row;
+  GLint loc_framesPerRow;
   GLint loc_rowCount;
-  GLint loc_frameCount;
-  GLint loc_timePerFrame;
-  GLint loc_cellWidthUV;
+  GLint loc_inverted;
 } animated_sprite_shader_t;
 
 typedef struct {

@@ -4,31 +4,36 @@ precision mediump float;
 
 varying vec2 vUV;
 
-uniform float uTime;
-uniform float uRow;           // animation row in the sheet (0 = top row)
-uniform float uRowCount;      // total rows in the sheet
-uniform float uFrameCount;    // frames in the current animation
-uniform float uTimePerFrame;  // seconds per frame
-uniform float uCellWidthUV;   // cell width in UV space (cellWidth / sheetWidth)
+uniform sampler2D uTexture;
+
+uniform float uRow;
+uniform float uCurrentFrame;
+uniform float uFramesPerRow;
+uniform float uRowCount;
+
 uniform bool uInverted;
-uniform sampler2D animationTexture;
 
 void main()
 {
-    float frame = mod(floor(uTime / uTimePerFrame), uFrameCount);
-    //
-    vec2 uv;
-    // uCellWidthUV (not uFrameCount) defines the horizontal slice, so an
-    // animation shorter than the sheet width still samples a single cell
-    float fx = uInverted ? 1.0 - vUV.x : vUV.x; // mirror within the cell
-    uv.x = (frame + fx) * uCellWidthUV;
-    // 1.0 - vUV.y flip cancels the Y flip of the FBO -> scene buffer path,
-    // so rows stay indexed top-down (uRow 0 = top row of the sheet)
-    uv.y = (uRow + 1.0 - vUV.y) / uRowCount;
-    //
-    gl_FragColor = texture2D(animationTexture, uv);
+    // Size of one cell in UV space
+    vec2 cellSize = vec2(
+        1.0 / uFramesPerRow,
+        1.0 / uRowCount
+    );
 
-    // DEBUG (uv constant)
-    //vec2 uv = vUV;
-    //gl_FragColor = vec4(uv.x, uv.y, 0.0, 1.0);
+    // Select horizontal and vertical cell
+    vec2 cellOffset = vec2(
+        uCurrentFrame,
+        uRow
+    ) * cellSize;
+
+    // Mirror horizontally within the selected cell
+    float fx = uInverted ? 1.0 - vUV.x : vUV.x;
+
+    vec2 uv = vec2(
+        cellOffset.x + fx * cellSize.x,
+        cellOffset.y + (1.0 - vUV.y) * cellSize.y
+    );
+
+    gl_FragColor = texture2D(uTexture, uv);
 }

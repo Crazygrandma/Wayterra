@@ -87,24 +87,7 @@ void tilemap_renderer_draw(wayterra_renderer_t *r, wayterra_game_t *game,
   // after the translation (T * S) would divide the offset by `scale`
   // and push the player off center by that factor.
   mat4 view;
-  glm_mat4_identity(view);
-
-  float scale = game->cameraZoom;
-  vec3 zoom = {scale, scale, 1.0f};
-  glm_scale(view, zoom);
-
-  // Center the camera on the player.
-  if (game->player != NULL) {
-    vec3 camera_offset = {
-        width / (2.0f * scale) - game->player->x - game->player->width / 2.0f,
-
-        height / (2.0f * scale) - game->player->y - game->player->height / 2.0f,
-
-        0.0f};
-
-    glm_translate(view, camera_offset);
-  }
-
+  camera_get_view_matrix(&game->camera, view, width, height);
   glUniformMatrix4fv(shader->base.viewLoc, 1, GL_FALSE, (const GLfloat *)view);
 
   glEnable(GL_BLEND);

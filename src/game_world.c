@@ -1,9 +1,7 @@
-#include "game_world.h"
 #include "game_internal.h"
-#include "game_types.h"
+#include "game_scene.h"
 
 #include <stdbool.h>
-#include <stdio.h>
 
 #define MAP_PATH "assets/shipmap.csv"
 
@@ -18,73 +16,91 @@
 #define SCREEN_WIDTH 1920.0f
 #define SCREEN_HEIGHT 1080.0f
 
-void game_world_init(wayterra_game_t *game) {
+static game_object_t *game_world_add_sprite(wayterra_game_t *game,
+                                            const char *texturePath, float x,
+                                            float y, float width,
+                                            float height) {
 
   game_object_t *object = game_scene_add_object(&game->scene);
+
+  object->render_type = RENDER_TYPE_SPRITE;
 
   component_t *transform =
       game_object_add_component(object, COMPONENT_TRANSFORM);
 
-  transform->data.transform = (transform_component_t){
-      .x = 100,
-      .y = 100,
-      .width = 32,
-      .height = 32,
-  };
-  // // Initialize map with air tiles.
-  // init_map(&game->map);
-  //
-  // // Load map data from CSV.
-  // if (!load_map(&game->map, MAP_PATH)) {
-  //   fprintf(stderr, "Failed to load world map!\n");
-  //   return;
-  // }
-  //
-  // // Initialize tilemap tileset.
-  // game->tilemapSprite = (tileset_t){
-  //     .texturePath = "shipTilesetTexture.png",
-  //     .texture = 0,
-  //     .tilesetSize = 3,
-  //     .tileWidth = 16,
-  //     .tileHeight = 16,
-  // };
+  component_t *sprite = game_object_add_component(object, COMPONENT_SPRITE);
 
-  game->background = (sprite_t){
+  transform->data.transform = (transform_component_t){
+      .x = x,
+      .y = y,
+      .width = width,
+      .height = height,
+  };
+
+  sprite->data.sprite = (sprite_component_t){
+      .texturePath = texturePath,
+      .texture = 0,
+  };
+
+  return object;
+}
+
+void game_world_init(wayterra_game_t *game) {
+
+  // Init default camera
+  game->camera = (camera_t){
+      .x = 0.0f,
+      .y = 0.0f,
+      .zoom = 4.0f,
+      .target = NULL,
+  };
+
+  // Player
+  game_object_t *player = game_scene_add_object(&game->scene);
+
+  player->render_type = RENDER_TYPE_ANIMATED_SPRITE;
+
+  component_t *transform =
+      game_object_add_component(player, COMPONENT_TRANSFORM);
+
+  component_t *animation =
+      game_object_add_component(player, COMPONENT_ANIMATION);
+
+  transform->data.transform = (transform_component_t){
+      .x = 0,
+      .y = 0,
+      .width = 40,
+      .height = 40,
+  };
+
+  animation->data.animation = (animation_component_t){
       .texturePath = "staticBackground.png",
       .texture = 0,
+
+      .rowCount = 2,
+      .framesPerRow = 6,
+
+      .row = 0,
+      .frameCount = 3,
+      .frameDuration = 0.2f,
+
+      .currentFrame = 0,
+      .elapsedTime = 0.0f,
+
       .inverted = false,
+      .enabled = true,
   };
+
+  // World sprites
+  game_world_add_sprite(game, "tilesetTexture.png", -64, 0, 32, 32);
+  // game_world_add_sprite(game, "tilemapsand.png", 64, 0, 32, 32);
   //
-  // // // Initialize player
-  // transform_t player_transform = {
-  //     .x = 100.0f,
-  //     .y = 100.0f,
-  //     .width = 40.0f,
-  //     .height = 40.0f,
-  // };
+  // game_world_add_sprite(game, "tilemapsand.png", 0, -64, 32, 32);
+  // game_world_add_sprite(game, "tilemapsand.png", 0, 64, 32, 32);
   //
-  // sprite_t player_sprite = {
-  //     .texturePath = "elisePlayerAnim.png",
-  //     .texture = 0,
-  //     .inverted = false,
-  // };
+  // game_world_add_sprite(game, "tilemapsand.png", -64, -64, 32, 32);
+  // game_world_add_sprite(game, "tilemapsand.png", 64, -64, 32, 32);
   //
-  // animation_t player_animation = {
-  //     .row = 0,
-  //     .rowCount = 3,
-  //     .frameCount = 3,
-  //     .cellWidth = 32.0f,
-  //     .cellHeight = 32.0f,
-  //     .sheetWidth = 256.0f,
-  //     .sheetHeight = 96.0f,
-  //     .currentFrame = 0,
-  //     .timeToNextFrame = PLAYER_SECONDS_PER_FRAME,
-  //     .enabled = false,
-  // };
-  //
-  // if (game_add_player(game, player_transform, player_sprite,
-  //                     player_animation) == NULL) {
-  //   fprintf(stderr, "Failed to initialize player!\n");
-  //   return;
-  // }
+  // game_world_add_sprite(game, "tilemapsand.png", -64, 64, 32, 32);
+  // game_world_add_sprite(game, "tilemapsand.png", 64, 64, 32, 32);
 }
