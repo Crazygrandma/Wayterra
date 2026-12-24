@@ -40,6 +40,7 @@ executable(
   'game_objects.c',
   'game_world.c',
   'game_input.c',
+  'game_anim.c',
   dependencies: [
     wlroots,
     wayland_server,

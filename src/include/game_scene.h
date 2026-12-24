@@ -29,21 +29,26 @@ typedef struct {
 } sprite_component_t;
 
 typedef struct {
-  const char *texturePath;
-  unsigned int texture;
-
+  int row;
   int rowCount;
+
+  int frameCount;
   int framesPerRow;
 
-  int row;
-  int frameCount;
-  float frameDuration;
-
   int currentFrame;
-  float elapsedTime;
+
+  float frameTimer;
+  float frameDuration;
 
   bool inverted;
   bool enabled;
+} animation_params_t;
+
+typedef struct {
+  const char *texturePath;
+  unsigned int texture;
+
+  animation_params_t params;
 } animation_component_t;
 
 typedef union {

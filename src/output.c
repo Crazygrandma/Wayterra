@@ -347,14 +347,8 @@ void output_frame(struct wl_listener *listener, void *data) {
       server->last_frame_time = current_time;
       server->frame_time_initialized = true;
 
-      // float previous_x = server->game.player->x;
-      // float previous_y = server->game.player->y;
-
       game_update(&server->game, delta_time);
 
-      // float dx = server->game.player->x - previous_x;
-      // float dy = server->game.player->y - previous_y;
-      // update_movement(server, dx, dy);
       renderer_draw_frame(r, &server->game, game_buffer->width,
                           game_buffer->height);
     }

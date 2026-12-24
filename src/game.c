@@ -1,5 +1,7 @@
-#include "config.h"
+#include "game_anim.h"
+#include "game_scene.h"
 #include "game_world.h"
+#include <game_internal.h>
 #include <time.h>
 #include <wlr/util/log.h>
 
@@ -10,39 +12,7 @@ static double get_time(void) {
   return ts.tv_sec + ts.tv_nsec / 1000000000.0;
 }
 
-// static void resolve_tile_collision(animated_sprite_t *player, float
-// tile_left,
-//                                    float tile_right, float tile_bottom,
-//                                    float tile_top, float *next_x, float
-//                                    *next_y, float velocity_x, float
-//                                    velocity_y) {
-//   float width = player->transform.width;
-//   float height = player->transform.height;
-//
-//   // Horizontal collision
-//   if (*next_x < tile_right && *next_x + width > tile_left &&
-//       player->transform.y < tile_top &&
-//       player->transform.y + height > tile_bottom) {
-//
-//     if (velocity_x > 0.0f) {
-//       *next_x = tile_left - width;
-//     } else if (velocity_x < 0.0f) {
-//       *next_x = tile_right;
-//     }
-//   }
-//
-//   // Vertical collision
-//   if (*next_x < tile_right && *next_x + width > tile_left &&
-//       *next_y < tile_top && *next_y + height > tile_bottom) {
-//
-//     if (velocity_y > 0.0f) {
-//       *next_y = tile_bottom - height;
-//     } else if (velocity_y < 0.0f) {
-//       *next_y = tile_top;
-//     }
-//   }
-// }
-
+#define PLAYER_SPEED 100
 void game_init(wayterra_game_t *game) {
   *game = (wayterra_game_t){0};
 
@@ -54,19 +24,28 @@ void game_init(wayterra_game_t *game) {
 }
 
 void game_update(wayterra_game_t *game, float delta_time) {
-  // if (game == NULL || game->player == NULL) {
-  //   return;
-  // }
-  //
-  // game->timer += delta_time;
-  //
-  // // Horizontal movement
-  // if (game->move_right)
-  //   game->player->x += PLAYER_SPEED * delta_time;
-  //
-  // if (game->move_left)
-  //   game->player->x -= PLAYER_SPEED * delta_time;
-  //
+  if (game == NULL) {
+    return;
+  }
+
+  game->timer += delta_time;
+
+  component_t *transform =
+      game_object_get_component(game->player, COMPONENT_TRANSFORM);
+
+  component_t *animation =
+      game_object_get_component(game->player, COMPONENT_ANIMATION);
+
+  if (animation) {
+    animation_update(&animation->data.animation.params, delta_time);
+  }
+  // Horizontal movement
+  if (game->move_right)
+    transform->data.transform.x += PLAYER_SPEED * delta_time;
+
+  if (game->move_left)
+    transform->data.transform.x -= PLAYER_SPEED * delta_time;
+
   // // Vertical movement
   // if (game->move_up)
   //   game->player->y += PLAYER_SPEED * delta_time;

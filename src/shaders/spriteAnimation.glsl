@@ -15,6 +15,20 @@ uniform bool uInverted;
 
 void main()
 {
+    // DEBUG: Visualize current frame
+    // float frame = mod(uCurrentFrame, 6.0);
+    //
+    // vec3 colors[6];
+    // colors[0] = vec3(1.0, 0.0, 0.0);
+    // colors[1] = vec3(0.0, 1.0, 0.0);
+    // colors[2] = vec3(0.0, 0.0, 1.0);
+    // colors[3] = vec3(1.0, 1.0, 0.0);
+    // colors[4] = vec3(1.0, 0.0, 1.0);
+    // colors[5] = vec3(0.0, 1.0, 1.0);
+    //
+    // gl_FragColor = vec4(colors[int(frame)], 1.0);
+
+
     // Size of one cell in UV space
     vec2 cellSize = vec2(
         1.0 / uFramesPerRow,

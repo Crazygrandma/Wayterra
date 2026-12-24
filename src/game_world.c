@@ -1,3 +1,4 @@
+#include "game_anim.h"
 #include "game_internal.h"
 #include "game_scene.h"
 
@@ -47,16 +48,16 @@ static game_object_t *game_world_add_sprite(wayterra_game_t *game,
 
 void game_world_init(wayterra_game_t *game) {
 
+  // Player
+  game_object_t *player = game_scene_add_object(&game->scene);
+  game->player = player;
   // Init default camera
   game->camera = (camera_t){
       .x = 0.0f,
       .y = 0.0f,
-      .zoom = 4.0f,
-      .target = NULL,
+      .zoom = 1.0f,
+      .target = player,
   };
-
-  // Player
-  game_object_t *player = game_scene_add_object(&game->scene);
 
   player->render_type = RENDER_TYPE_ANIMATED_SPRITE;
 
@@ -69,26 +70,29 @@ void game_world_init(wayterra_game_t *game) {
   transform->data.transform = (transform_component_t){
       .x = 0,
       .y = 0,
-      .width = 40,
-      .height = 40,
+      .width = 100,
+      .height = 100,
   };
 
   animation->data.animation = (animation_component_t){
-      .texturePath = "staticBackground.png",
+      .texturePath = "elisePlayerAnim.png",
       .texture = 0,
 
-      .rowCount = 2,
-      .framesPerRow = 6,
+      .params =
+          {
+              .rowCount = 3,
+              .framesPerRow = 8,
 
-      .row = 0,
-      .frameCount = 3,
-      .frameDuration = 0.2f,
+              .row = PLAYER_IDLE.row,
+              .frameCount = PLAYER_IDLE.frameCount,
+              .frameDuration = PLAYER_IDLE.frameDuration,
 
-      .currentFrame = 0,
-      .elapsedTime = 0.0f,
+              .currentFrame = 0,
+              .frameTimer = 0.0f,
 
-      .inverted = false,
-      .enabled = true,
+              .inverted = false,
+              .enabled = true,
+          },
   };
 
   // World sprites

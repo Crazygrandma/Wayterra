@@ -87,7 +87,7 @@ static bool handle_keybinding(wayterra_keyboard_t *keyboard,
     wl_display_terminate(server->wl_display);
     break;
   case XKB_KEY_Return:
-    spawn_client("alacritty"); // change to your terminal
+    spawn_client("kitty"); // change to your terminal
     break;
   case XKB_KEY_r:
   case XKB_KEY_R:

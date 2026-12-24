@@ -55,7 +55,9 @@ static void draw_animated_sprite(wayterra_renderer_t *r,
                                  const transform_component_t *transform,
                                  const animation_component_t *animation) {
 
-  if (!animation->enabled || animation->texture == 0) {
+  const animation_params_t *params = &animation->params;
+
+  if (!params->enabled || animation->texture == 0) {
     return;
   }
 
@@ -78,10 +80,12 @@ static void draw_animated_sprite(wayterra_renderer_t *r,
   glUniform1i(shader->loc_animationTexture, 0);
 
   // Animation parameters
-  glUniform1f(shader->loc_row, (GLfloat)animation->row);
-  glUniform1f(shader->loc_framesPerRow, (GLfloat)animation->framesPerRow);
+  glUniform1f(shader->loc_currentFrame, (GLfloat)params->currentFrame);
+  glUniform1f(shader->loc_row, (GLfloat)params->row);
+  glUniform1f(shader->loc_framesPerRow, (GLfloat)params->framesPerRow);
+  glUniform1f(shader->loc_rowCount, (GLfloat)params->rowCount);
 
-  glUniform1i(shader->loc_inverted, animation->inverted ? GL_TRUE : GL_FALSE);
+  glUniform1i(shader->loc_inverted, params->inverted ? GL_TRUE : GL_FALSE);
 
   glDrawArrays(GL_TRIANGLES, 0, 6);
 }
