@@ -8,8 +8,8 @@ uniform sampler2D spriteTexture;
 
 void main()
 {
-    //vec2 uv = vec2(vUV.x, 1.0 - vUV.y);
-    vec2 uv = vUV;
+    vec2 uv = vec2(vUV.x, 1.0 - vUV.y);
+    // vec2 uv = vUV;
     gl_FragColor = texture2D(spriteTexture, uv);
     
 

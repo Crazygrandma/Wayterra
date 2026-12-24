@@ -17,7 +17,9 @@ typedef struct {
 typedef struct {
   game_scene_t scene;
 
+  // Current objects
   game_object_t *player;
+  game_object_t *cryopod;
   // World data
   map_t map;
 

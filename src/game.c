@@ -30,14 +30,18 @@ void game_update(wayterra_game_t *game, float delta_time) {
 
   game->timer += delta_time;
 
+  // TODO: refactor into animation system
   component_t *transform =
       game_object_get_component(game->player, COMPONENT_TRANSFORM);
 
   component_t *animation =
       game_object_get_component(game->player, COMPONENT_ANIMATION);
 
+  component_t *cryoanim =
+      game_object_get_component(game->cryopod, COMPONENT_ANIMATION);
   if (animation) {
     animation_update(&animation->data.animation.params, delta_time);
+    animation_update(&cryoanim->data.animation.params, delta_time);
   }
   // Horizontal movement
   if (game->move_right)

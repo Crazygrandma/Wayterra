@@ -48,6 +48,43 @@ static game_object_t *game_world_add_sprite(wayterra_game_t *game,
 
 void game_world_init(wayterra_game_t *game) {
 
+  game_object_t *cryopod = game_scene_add_object(&game->scene);
+  game->cryopod = cryopod;
+  cryopod->render_type = RENDER_TYPE_ANIMATED_SPRITE;
+  component_t *t = game_object_add_component(cryopod, COMPONENT_TRANSFORM);
+
+  component_t *a = game_object_add_component(cryopod, COMPONENT_ANIMATION);
+
+  t->data.transform = (transform_component_t){
+      .x = 50,
+      .y = 0,
+      .width = 192,
+      .height = 128,
+  };
+
+  a->data.animation = (animation_component_t){
+      .texturePath = "cryoanim.png",
+      .texture = 0,
+
+      .params =
+          {
+              .rowCount = 1,
+              .framesPerRow = 22,
+
+              .row = 0,
+              .frameCount = 22,
+              .frameDuration = 0.2f,
+
+              .currentFrame = 0,
+              .frameTimer = 0.0f,
+
+              .inverted = false,
+              .enabled = true,
+          },
+  };
+  // World sprites
+  game_world_add_sprite(game, "cryoclose.png", 0, 0, 96, 64);
+  game_world_add_sprite(game, "cryoopen.png", 100, 0, 96, 64);
   // Player
   game_object_t *player = game_scene_add_object(&game->scene);
   game->player = player;
@@ -55,7 +92,7 @@ void game_world_init(wayterra_game_t *game) {
   game->camera = (camera_t){
       .x = 0.0f,
       .y = 0.0f,
-      .zoom = 1.0f,
+      .zoom = 4.0f,
       .target = player,
   };
 
@@ -69,7 +106,7 @@ void game_world_init(wayterra_game_t *game) {
 
   transform->data.transform = (transform_component_t){
       .x = 0,
-      .y = 0,
+      .y = -30,
       .width = 100,
       .height = 100,
   };
@@ -94,17 +131,4 @@ void game_world_init(wayterra_game_t *game) {
               .enabled = true,
           },
   };
-
-  // World sprites
-  game_world_add_sprite(game, "tilesetTexture.png", -64, 0, 32, 32);
-  // game_world_add_sprite(game, "tilemapsand.png", 64, 0, 32, 32);
-  //
-  // game_world_add_sprite(game, "tilemapsand.png", 0, -64, 32, 32);
-  // game_world_add_sprite(game, "tilemapsand.png", 0, 64, 32, 32);
-  //
-  // game_world_add_sprite(game, "tilemapsand.png", -64, -64, 32, 32);
-  // game_world_add_sprite(game, "tilemapsand.png", 64, -64, 32, 32);
-  //
-  // game_world_add_sprite(game, "tilemapsand.png", -64, 64, 32, 32);
-  // game_world_add_sprite(game, "tilemapsand.png", 64, 64, 32, 32);
 }
