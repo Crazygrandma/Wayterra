@@ -1,6 +1,7 @@
 #include "game_input.h"
 #include "game_anim.h"
 #include "game_internal.h"
+#include <stdbool.h>
 
 static void update_player_animation(wayterra_game_t *game) {
   if (game == NULL || game->player == NULL) {

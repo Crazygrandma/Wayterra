@@ -24,56 +24,61 @@ void game_init(wayterra_game_t *game) {
 }
 
 void game_update(wayterra_game_t *game, float delta_time) {
-  if (game == NULL) {
+  if (!game) {
     return;
   }
 
   game->timer += delta_time;
 
-  // TODO: refactor into animation system
-  component_t *transform =
+  // Start cryopod animation after 3 seconds
+  if (game->timer >= 3.0f && !game->cryopod_animation_started) {
+    game->cryopod_animation_started = true;
+
+    component_t *component =
+        game_object_get_component(game->cryopod, COMPONENT_ANIMATION);
+
+    if (component) {
+      component->data.animation.params.enabled = true;
+    }
+  }
+
+  // Reset movement delta
+  game->movement_dx = 0.0f;
+  game->movement_dy = 0.0f;
+
+  animation_system_update(game, delta_time);
+
+  if (!game->player) {
+    return;
+  }
+
+  component_t *component =
       game_object_get_component(game->player, COMPONENT_TRANSFORM);
 
-  component_t *animation =
-      game_object_get_component(game->player, COMPONENT_ANIMATION);
-
-  component_t *cryoanim =
-      game_object_get_component(game->cryopod, COMPONENT_ANIMATION);
-  if (animation) {
-    animation_update(&animation->data.animation.params, delta_time);
-    animation_update(&cryoanim->data.animation.params, delta_time);
+  if (!component) {
+    return;
   }
+
+  transform_component_t *transform = &component->data.transform;
+
+  float previous_x = transform->x;
+  float previous_y = transform->y;
 
   // Horizontal movement
   if (game->move_right)
-    transform->data.transform.x += PLAYER_SPEED * delta_time;
+    transform->x += PLAYER_SPEED * delta_time;
 
   if (game->move_left)
-    transform->data.transform.x -= PLAYER_SPEED * delta_time;
+    transform->x -= PLAYER_SPEED * delta_time;
 
-  // // Vertical movement
+  // Vertical movement (later)
   // if (game->move_up)
-  //   game->player->y += PLAYER_SPEED * delta_time;
+  //   transform->y += PLAYER_SPEED * delta_time;
   //
   // if (game->move_down)
-  //   game->player->y -= PLAYER_SPEED * delta_time;
+  //   transform->y -= PLAYER_SPEED * delta_time;
 
-  // TODO: physics system
-  // // Get player tile boundaries
-  // int left = world_to_tile(game->player->transform.x);
-  // int right = world_to_tile(game->player->transform.x +
-  //                           game->player->transform.width - 1);
-  //
-  // int top = world_to_tile(game->player->transform.y);
-  // int bottom = world_to_tile(game->player->transform.y +
-  //                            game->player->transform.height - 1);
-
-  // // Print occupied tiles
-  // for (int y = top; y <= bottom; y++) {
-  //   for (int x = left; x <= right; x++) {
-  //     tile_type_t tile = get_tile(&game->map, x, y);
-  //
-  //     printf("Tile [%d, %d]: %d\n", x, y, tile);
-  //   }
-  // }
+  // Calculate actual movement
+  game->movement_dx = transform->x - previous_x;
+  game->movement_dy = transform->y - previous_y;
 }

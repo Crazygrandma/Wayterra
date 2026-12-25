@@ -79,12 +79,12 @@ void game_world_init(wayterra_game_t *game) {
               .frameTimer = 0.0f,
 
               .inverted = false,
-              .enabled = true,
+              .enabled = false,
           },
   };
   // // World sprites
-  // game_world_add_sprite(game, "cryoclose.png", 0, 0, 96, 64);
-  // game_world_add_sprite(game, "cryoopen.png", 100, 0, 96, 64);
+  game_world_add_sprite(game, "cryoclose.png", 0, 0, 96, 64);
+  game_world_add_sprite(game, "cryoopen.png", 100, 0, 96, 64);
   // Player
   game_object_t *player = game_scene_add_object(&game->scene);
   game->player = player;
@@ -92,9 +92,11 @@ void game_world_init(wayterra_game_t *game) {
   game->camera = (camera_t){
       .x = 0.0f,
       .y = 0.0f,
-      .zoom = 4.0f,
+      .zoom = 3.0f,
       .target = player,
   };
+
+  game->cryopod_animation_started = false;
 
   player->render_type = RENDER_TYPE_ANIMATED_SPRITE;
 

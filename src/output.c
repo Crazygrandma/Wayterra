@@ -268,13 +268,16 @@ void server_new_output(struct wl_listener *listener, void *data) {
   output_layout_to_scene(output);
 }
 
-static void update_movement(wayterra_server_t *server, float dx, float dy) {
+static void update_movement(wayterra_server_t *server) {
+  wayterra_game_t *game = &server->game;
+
   struct wayterra_toplevel *toplevel;
 
   wl_list_for_each(toplevel, &server->toplevels, link) {
-    wlr_scene_node_set_position(&toplevel->scene_tree->node,
-                                toplevel->scene_tree->node.x - (int)dx,
-                                toplevel->scene_tree->node.y + (int)dy);
+    wlr_scene_node_set_position(
+        &toplevel->scene_tree->node,
+        toplevel->scene_tree->node.x - (int)game->movement_dx,
+        toplevel->scene_tree->node.y + (int)game->movement_dy);
   }
 }
 
@@ -318,21 +321,6 @@ void output_frame(struct wl_listener *listener, void *data) {
 
     glBindFramebuffer(GL_FRAMEBUFFER, r->fbo);
 
-    // TODO add depth buffer to fbo
-    // GLint depthType = GL_NONE;
-    //
-    // glGetFramebufferAttachmentParameteriv(
-    //         GL_FRAMEBUFFER,
-    //         GL_DEPTH_ATTACHMENT,
-    //         GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE,
-    //         &depthType
-    //         );
-    //
-    // if (depthType == GL_NONE) {
-    //     wlr_log(WLR_ERROR, "Game FBO has NO depth attachment");
-    // } else {
-    //     wlr_log(WLR_INFO, "Game FBO depth attachment type: 0x%x", depthType);
-    // }
     GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
     if (status != GL_FRAMEBUFFER_COMPLETE) {
       wlr_log(WLR_ERROR, "Game FBO is incomplete: 0x%x", status);
@@ -349,6 +337,7 @@ void output_frame(struct wl_listener *listener, void *data) {
 
       game_update(&server->game, delta_time);
 
+      update_movement(server);
       renderer_draw_frame(r, &server->game, game_buffer->width,
                           game_buffer->height);
     }

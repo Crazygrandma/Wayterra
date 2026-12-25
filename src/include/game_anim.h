@@ -1,5 +1,7 @@
 #include "game_scene.h"
 
+#include "game.h"
+
 typedef struct {
   int row;
   int frameCount;
@@ -23,7 +25,8 @@ static const animation_type_t PLAYER_JUMP = {
     .frameCount = 6,
     .frameDuration = 0.1f,
 };
-void animation_update(animation_params_t *anim, float deltaTime);
+
+void animation_system_update(wayterra_game_t *game, float delta_time);
 
 void animation_set_type(animation_component_t *animation,
                         animation_type_t type);

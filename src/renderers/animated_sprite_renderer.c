@@ -57,7 +57,7 @@ static void draw_animated_sprite(wayterra_renderer_t *r,
 
   const animation_params_t *params = &animation->params;
 
-  if (!params->enabled || animation->texture == 0) {
+  if (animation->texture == 0) {
     return;
   }
 

@@ -20,6 +20,8 @@ typedef struct {
   // Current objects
   game_object_t *player;
   game_object_t *cryopod;
+
+  bool cryopod_animation_started;
   // World data
   map_t map;
 
@@ -29,9 +31,9 @@ typedef struct {
   // Camera
   camera_t camera;
 
-  // Player
-  float velocity_x;
-  float velocity_y;
+  // Used by compositor
+  float movement_dx;
+  float movement_dy;
 
   bool grounded;
 
