@@ -10,12 +10,14 @@ typedef enum {
   RENDER_TYPE_NONE,
   RENDER_TYPE_SPRITE,
   RENDER_TYPE_ANIMATED_SPRITE,
+  RENDER_TYPE_TILEMAP,
 } render_type_t;
 
 typedef enum {
   COMPONENT_TRANSFORM,
   COMPONENT_SPRITE,
   COMPONENT_ANIMATION,
+  COMPONENT_TILEMAP,
 } component_type_t;
 
 typedef struct {

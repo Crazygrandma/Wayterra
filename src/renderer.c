@@ -1,5 +1,6 @@
 #include "renderer.h"
 #include "game_internal.h"
+#include "game_scene.h"
 #include "gl_utils.h"
 #include <wlr/util/log.h>
 
@@ -102,6 +103,10 @@ static void render_game_object(wayterra_renderer_t *r, wayterra_game_t *game,
     animated_sprite_renderer_draw(r, game, object, width, height);
     break;
 
+  case RENDER_TYPE_TILEMAP:
+    // TODO: add tilemap renderer
+    // animated_sprite_renderer_draw(r, game, object, width, height);
+    break;
   case RENDER_TYPE_NONE:
   default:
     break;

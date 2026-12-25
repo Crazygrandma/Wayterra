@@ -82,9 +82,9 @@ void game_world_init(wayterra_game_t *game) {
               .enabled = true,
           },
   };
-  // World sprites
-  game_world_add_sprite(game, "cryoclose.png", 0, 0, 96, 64);
-  game_world_add_sprite(game, "cryoopen.png", 100, 0, 96, 64);
+  // // World sprites
+  // game_world_add_sprite(game, "cryoclose.png", 0, 0, 96, 64);
+  // game_world_add_sprite(game, "cryoopen.png", 100, 0, 96, 64);
   // Player
   game_object_t *player = game_scene_add_object(&game->scene);
   game->player = player;

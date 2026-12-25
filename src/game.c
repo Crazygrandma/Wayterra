@@ -43,6 +43,7 @@ void game_update(wayterra_game_t *game, float delta_time) {
     animation_update(&animation->data.animation.params, delta_time);
     animation_update(&cryoanim->data.animation.params, delta_time);
   }
+
   // Horizontal movement
   if (game->move_right)
     transform->data.transform.x += PLAYER_SPEED * delta_time;
@@ -56,7 +57,8 @@ void game_update(wayterra_game_t *game, float delta_time) {
   //
   // if (game->move_down)
   //   game->player->y -= PLAYER_SPEED * delta_time;
-  //
+
+  // TODO: physics system
   // // Get player tile boundaries
   // int left = world_to_tile(game->player->transform.x);
   // int right = world_to_tile(game->player->transform.x +
