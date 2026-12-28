@@ -71,12 +71,11 @@ void game_update(wayterra_game_t *game, float delta_time) {
   if (game->move_left)
     transform->x -= PLAYER_SPEED * delta_time;
 
-  // Vertical movement (later)
-  // if (game->move_up)
-  //   transform->y += PLAYER_SPEED * delta_time;
-  //
-  // if (game->move_down)
-  //   transform->y -= PLAYER_SPEED * delta_time;
+  if (game->move_up)
+    transform->y += PLAYER_SPEED * delta_time;
+
+  if (game->move_down)
+    transform->y -= PLAYER_SPEED * delta_time;
 
   // Calculate actual movement
   game->movement_dx = transform->x - previous_x;

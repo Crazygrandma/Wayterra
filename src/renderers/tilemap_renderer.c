@@ -3,7 +3,9 @@
 #include "game_scene.h"
 #include "renderer_utils.h"
 #include <wlr/util/log.h>
-#define RENDER_DISTANCE 2
+
+#define RENDER_DISTANCE 3
+
 void init_tilemap_shader(tilemap_shader_t *shader) {
 
   shader->base.program = create_shader_program_from_files(
@@ -65,7 +67,9 @@ static void draw_tile(wayterra_renderer_t *r, tilemap_shader_t *shader,
 
 void tilemap_renderer_draw(wayterra_renderer_t *r, wayterra_game_t *game,
                            game_object_t *object, int width, int height) {
-
+  // =========================================================================
+  // SETUP: fetch components and make sure there is something to draw
+  // =========================================================================
   component_t *component = game_object_get_component(object, COMPONENT_TILEMAP);
 
   if (!component) {
@@ -86,109 +90,103 @@ void tilemap_renderer_draw(wayterra_renderer_t *r, wayterra_game_t *game,
   }
 
   transform_component_t *player = &transform->data.transform;
-
-  // Determine player chunk.
-  int playerTileX = (int)(player->x / tilemap->tileSize);
-  int playerTileY = (int)(player->y / tilemap->tileSize);
-
-  int playerChunkX = playerTileX / CHUNK_WIDTH;
-  int playerChunkY = playerTileY / CHUNK_HEIGHT;
-
   tilemap_t *map = tilemap->map;
 
-  int startX = 0;
-  int endX = MAP_CHUNKS_X - 1;
+  // TODO: later add target and render distance to component/physics config
+  // =========================================================================
+  // SETUP: find the chunk the player is in
+  // =========================================================================
+  // Player position in draw-space tiles.
+  int playerTileX = (int)floorf(player->x / tilemap->tileSize);
+  int playerTileY = (int)floorf(player->y / tilemap->tileSize);
 
-  int startY = 0;
-  int endY = MAP_CHUNKS_Y - 1;
+  // Undo the Y flip to get the CSV row.
+  int playerRow = MAP_HEIGHT - 1 - playerTileY;
+
+  // Skip drawing if the player is outside the map.
+  if (playerTileX < 0 || playerTileX >= MAP_WIDTH || playerRow < 0 ||
+      playerRow >= MAP_HEIGHT) {
+    return;
+  }
+
+  int cx = playerTileX / CHUNK_WIDTH;
+  int cy = playerRow / CHUNK_HEIGHT;
+
+  // =========================================================================
+  // SETUP: OpenGL state (shader, vertex data, matrices, blending)
+  // =========================================================================
+  tilemap_shader_t *shader = &r->tilemapShader;
+
+  glUseProgram(shader->base.program);
+  setup_vertex_attributes(r->vbo, &shader->base);
+
+  // Projection: screen pixels, origin at the top left.
+  mat4 projection;
+  glm_ortho(0.0f, (float)width, (float)height, 0.0f, -1.0f, 1.0f, projection);
+  glUniformMatrix4fv(shader->base.projectionLoc, 1, GL_FALSE,
+                     (const GLfloat *)projection);
+
+  // View: camera transform.
+  mat4 view;
+  camera_get_view_matrix(&game->camera, view, width, height);
+  glUniformMatrix4fv(shader->base.viewLoc, 1, GL_FALSE, (const GLfloat *)view);
+
+  // Alpha blending on, depth test off for 2D drawing.
+  glEnable(GL_BLEND);
+  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  glDisable(GL_DEPTH_TEST);
+
+  // =========================================================================
+  // RENDERING: draw all chunks within RENDER_DISTANCE of the player
+  // =========================================================================
+  int startX = cx - RENDER_DISTANCE;
+  int endX = cx + RENDER_DISTANCE;
+  int startY = cy - RENDER_DISTANCE;
+  int endY = cy + RENDER_DISTANCE;
 
   // Clamp to map boundaries.
   if (startX < 0)
     startX = 0;
   if (startY < 0)
     startY = 0;
-
   if (endX >= MAP_CHUNKS_X)
     endX = MAP_CHUNKS_X - 1;
   if (endY >= MAP_CHUNKS_Y)
     endY = MAP_CHUNKS_Y - 1;
 
-  tilemap_shader_t *shader = &r->tilemapShader;
+  for (int chunkY = startY; chunkY <= endY; chunkY++) {
+    for (int chunkX = startX; chunkX <= endX; chunkX++) {
+      chunk_t *chunk = &map->chunks[chunkY][chunkX];
 
-  glUseProgram(shader->base.program);
-  setup_vertex_attributes(r->vbo, &shader->base);
-
-  // Projection.
-  mat4 projection;
-
-  glm_ortho(0.0f, (float)width, (float)height, 0.0f, -1.0f, 1.0f, projection);
-
-  glUniformMatrix4fv(shader->base.projectionLoc, 1, GL_FALSE,
-                     (const GLfloat *)projection);
-
-  // View.
-  mat4 view;
-  camera_get_view_matrix(&game->camera, view, width, height);
-
-  glUniformMatrix4fv(shader->base.viewLoc, 1, GL_FALSE, (const GLfloat *)view);
-
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-  glDisable(GL_DEPTH_TEST);
-
-  for (int cy = startY; cy <= endY; cy++) {
-    for (int cx = startX; cx <= endX; cx++) {
-
-      chunk_t *chunk = &map->chunks[cy][cx];
-
-      switch (chunk->type) {
-
-      case CHUNK_TYPE_UNIFORM: {
-        int tileId = chunk->data.uniformTile;
-
-        if (tileId == TILE_AIR) {
-          continue;
-        }
-
-        for (int y = 0; y < CHUNK_HEIGHT; y++) {
-          for (int x = 0; x < CHUNK_WIDTH; x++) {
-
-            int worldX = cx * CHUNK_WIDTH + x;
-            int worldY = cy * CHUNK_HEIGHT + y;
-
-            draw_tile(r, shader, tilemap, worldX, MAP_HEIGHT - 1 - worldY,
-                      tileId);
-          }
-        }
-
-        break;
+      // Uniform air chunks have nothing to draw.
+      if (chunk->type == CHUNK_TYPE_UNIFORM &&
+          chunk->data.uniformTile == TILE_AIR) {
+        continue;
       }
 
-      case CHUNK_TYPE_MIXED: {
-        for (int y = 0; y < CHUNK_HEIGHT; y++) {
-          for (int x = 0; x < CHUNK_WIDTH; x++) {
+      for (int y = 0; y < CHUNK_HEIGHT; y++) {
+        for (int x = 0; x < CHUNK_WIDTH; x++) {
+          int tileId = chunk->type == CHUNK_TYPE_UNIFORM
+                           ? chunk->data.uniformTile
+                           : chunk->data.tiles[y * CHUNK_WIDTH + x];
 
-            int tileId = chunk->data.tiles[y * CHUNK_WIDTH + x];
-
-            if (tileId == TILE_AIR) {
-              continue;
-            }
-
-            int worldX = cx * CHUNK_WIDTH + x;
-            int worldY = cy * CHUNK_HEIGHT + y;
-
-            draw_tile(r, shader, tilemap, worldX, MAP_HEIGHT - 1 - worldY,
-                      tileId);
+          if (tileId == TILE_AIR) {
+            continue;
           }
-        }
 
-        break;
-      }
+          int worldX = chunkX * CHUNK_WIDTH + x;
+          int worldY = chunkY * CHUNK_HEIGHT + y;
+
+          draw_tile(r, shader, tilemap, tileId, worldX,
+                    MAP_HEIGHT - 1 - worldY);
+        }
       }
     }
   }
 
+  // =========================================================================
+  // CLEANUP: restore OpenGL state for the next renderer
+  // =========================================================================
   glEnable(GL_DEPTH_TEST);
 
   glDisableVertexAttribArray(shader->base.posLoc);

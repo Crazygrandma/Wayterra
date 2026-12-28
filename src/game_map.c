@@ -1,8 +1,8 @@
 #include "game_map.h"
 #include "game_scene.h"
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
-
 static int chunk_convert_to_mixed(chunk_t *chunk) {
   tile_type_t *tiles = malloc(CHUNK_WIDTH * CHUNK_HEIGHT * sizeof(tile_type_t));
 
@@ -20,11 +20,29 @@ static int chunk_convert_to_mixed(chunk_t *chunk) {
   return 1;
 }
 
+static int build_asset_path(char *out, size_t size, const char *relative_path) {
+  int len =
+      snprintf(out, size, WAYTERRA_DATA_DIR "/src/assets/%s", relative_path);
+
+  if (len < 0 || (size_t)len >= size) {
+    fprintf(stderr, "Asset path too long: %s\n", relative_path);
+    return 0;
+  }
+
+  return 1;
+}
+
 int init_map(tilemap_t *map, const char *filename) {
-  FILE *file = fopen(filename, "r");
+  char full_path[PATH_MAX];
+
+  if (!build_asset_path(full_path, sizeof(full_path), filename)) {
+    return 0;
+  }
+
+  FILE *file = fopen(full_path, "r");
 
   if (!file) {
-    perror("Failed to open map");
+    perror(full_path);
     return 0;
   }
 
@@ -55,12 +73,10 @@ int init_map(tilemap_t *map, const char *filename) {
       chunk_t *chunk = &map->chunks[cy][cx];
 
       if (chunk->type == CHUNK_TYPE_UNIFORM) {
-
         // First tile initializes the chunk.
         if (lx == 0 && ly == 0) {
           chunk->data.uniformTile = (tile_type_t)value;
         }
-
         // Different tile: convert to mixed.
         else if (chunk->data.uniformTile != value) {
           if (!chunk_convert_to_mixed(chunk)) {
@@ -70,7 +86,6 @@ int init_map(tilemap_t *map, const char *filename) {
 
           chunk->data.tiles[ly * CHUNK_WIDTH + lx] = (tile_type_t)value;
         }
-
       } else {
         chunk->data.tiles[ly * CHUNK_WIDTH + lx] = (tile_type_t)value;
       }
@@ -78,6 +93,22 @@ int init_map(tilemap_t *map, const char *filename) {
   }
 
   fclose(file);
+
+  // Debug: print the first chunk
+  const chunk_t *first = &map->chunks[0][0];
+  int is_uniform = first->type == CHUNK_TYPE_UNIFORM;
+
+  printf("Chunk (0, 0): %s\n", is_uniform ? "UNIFORM" : "MIXED");
+
+  for (int ly = 0; ly < CHUNK_HEIGHT; ly++) {
+    for (int lx = 0; lx < CHUNK_WIDTH; lx++) {
+      tile_type_t tile = is_uniform ? first->data.uniformTile
+                                    : first->data.tiles[ly * CHUNK_WIDTH + lx];
+      printf("%3d ", (int)tile);
+    }
+    printf("\n");
+  }
+
   return 1;
 }
 

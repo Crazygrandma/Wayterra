@@ -72,9 +72,9 @@ void game_world_init(wayterra_game_t *game) {
   };
 
   tilemapcomponent->data.tilemap =
-      (tilemap_component_t){.texturePath = "tilesetTexture.png",
+      (tilemap_component_t){.texturePath = "shipTilesetTexture.png",
                             .texture = 0,
-                            .tilesetSize = 64,
+                            .tilesetSize = 3,
                             .tileSize = 16,
                             .map = &game->mapdata};
 
@@ -121,7 +121,7 @@ void game_world_init(wayterra_game_t *game) {
   game->camera = (camera_t){
       .x = 0.0f,
       .y = 0.0f,
-      .zoom = 1.0f,
+      .zoom = 3.0f,
       .target = player,
   };
 
