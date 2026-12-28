@@ -62,6 +62,16 @@ static void init_textures(wayterra_renderer_t *r, wayterra_game_t *game) {
         data->texture = load_texture(data->texturePath);
       }
     }
+    // Tilemap texture
+    component_t *tilemap = game_object_get_component(object, COMPONENT_TILEMAP);
+
+    if (tilemap) {
+      tilemap_component_t *data = &tilemap->data.tilemap;
+
+      if (data->texture == 0 && data->texturePath != NULL) {
+        data->texture = load_texture(data->texturePath);
+      }
+    }
   }
 }
 
@@ -70,7 +80,7 @@ void initialize_renderer(wayterra_renderer_t *r, wayterra_game_t *game) {
 
   init_sprite_shader(&r->spriteShader);
   init_animated_sprite_shader(&r->animatedSpriteShader);
-  // init_tilemap_shader(&r->tilemapShader);
+  init_tilemap_shader(&r->tilemapShader);
   // init_background_shader(&r->backgroundShader);
 
   if (!r->spriteShader.base.program) {
@@ -79,9 +89,9 @@ void initialize_renderer(wayterra_renderer_t *r, wayterra_game_t *game) {
   if (!r->animatedSpriteShader.base.program) {
     return;
   }
-  // if (!r->tilemapShader.base.program) {
-  //   return;
-  // }
+  if (!r->tilemapShader.base.program) {
+    return;
+  }
   // if (!r->backgroundShader.base.program) {
   //   return;
   // }
@@ -104,9 +114,9 @@ static void render_game_object(wayterra_renderer_t *r, wayterra_game_t *game,
     break;
 
   case RENDER_TYPE_TILEMAP:
-    // TODO: add tilemap renderer
-    // animated_sprite_renderer_draw(r, game, object, width, height);
+    tilemap_renderer_draw(r, game, object, width, height);
     break;
+
   case RENDER_TYPE_NONE:
   default:
     break;

@@ -1,7 +1,9 @@
 #include "renderers/tilemap_renderer.h"
+#include "game_internal.h"
+#include "game_scene.h"
 #include "renderer_utils.h"
 #include <wlr/util/log.h>
-
+#define RENDER_DISTANCE 2
 void init_tilemap_shader(tilemap_shader_t *shader) {
 
   shader->base.program = create_shader_program_from_files(
@@ -30,22 +32,20 @@ void init_tilemap_shader(tilemap_shader_t *shader) {
       glGetUniformLocation(shader->base.program, "tilesetSize");
 }
 
-#define TILE_SIZE 16.0f
-
 static void draw_tile(wayterra_renderer_t *r, tilemap_shader_t *shader,
-                      const tileset_t *tileset, int x, int y, int tileId) {
+                      const tilemap_component_t *tilemap, int tileId, int x,
+                      int y) {
 
-  if (tileset->texture == 0 || tileId == TILE_AIR) {
+  if (tilemap->texture == 0 || tileId == TILE_AIR) {
     return;
   }
 
-  // Model matrix: position and dimensions of the tile.
   mat4 model;
   glm_mat4_identity(model);
 
-  vec3 position = {x * TILE_SIZE, y * TILE_SIZE, 0.0f};
+  vec3 position = {x * tilemap->tileSize, y * tilemap->tileSize, 0.0f};
 
-  vec3 scale = {TILE_SIZE, TILE_SIZE, 1.0f};
+  vec3 scale = {tilemap->tileSize, tilemap->tileSize, 1.0f};
 
   glm_translate(model, position);
   glm_scale(model, scale);
@@ -53,27 +53,72 @@ static void draw_tile(wayterra_renderer_t *r, tilemap_shader_t *shader,
   glUniformMatrix4fv(shader->base.modelLoc, 1, GL_FALSE,
                      (const GLfloat *)model);
 
-  // Select the tile within the tileset.
   glUniform1f(shader->tile_id_loc, (GLfloat)tileId);
+  glUniform1f(shader->tileset_size_loc, tilemap->tilesetSize);
 
-  glUniform1f(shader->tileset_size_loc, tileset->tilesetSize);
-  // Bind the tileset texture.
   glActiveTexture(GL_TEXTURE0);
-  glBindTexture(GL_TEXTURE_2D, tileset->texture);
+  glBindTexture(GL_TEXTURE_2D, tilemap->texture);
   glUniform1i(shader->textureLoc, 0);
 
-  // Draw the unit quad.
   glDrawArrays(GL_TRIANGLES, 0, 6);
 }
 
 void tilemap_renderer_draw(wayterra_renderer_t *r, wayterra_game_t *game,
-                           int width, int height) {
+                           game_object_t *object, int width, int height) {
+
+  component_t *component = game_object_get_component(object, COMPONENT_TILEMAP);
+
+  if (!component) {
+    return;
+  }
+
+  tilemap_component_t *tilemap = &component->data.tilemap;
+
+  if (!tilemap->map || !game->player) {
+    return;
+  }
+
+  component_t *transform =
+      game_object_get_component(game->player, COMPONENT_TRANSFORM);
+
+  if (!transform) {
+    return;
+  }
+
+  transform_component_t *player = &transform->data.transform;
+
+  // Determine player chunk.
+  int playerTileX = (int)(player->x / tilemap->tileSize);
+  int playerTileY = (int)(player->y / tilemap->tileSize);
+
+  int playerChunkX = playerTileX / CHUNK_WIDTH;
+  int playerChunkY = playerTileY / CHUNK_HEIGHT;
+
+  tilemap_t *map = tilemap->map;
+
+  int startX = 0;
+  int endX = MAP_CHUNKS_X - 1;
+
+  int startY = 0;
+  int endY = MAP_CHUNKS_Y - 1;
+
+  // Clamp to map boundaries.
+  if (startX < 0)
+    startX = 0;
+  if (startY < 0)
+    startY = 0;
+
+  if (endX >= MAP_CHUNKS_X)
+    endX = MAP_CHUNKS_X - 1;
+  if (endY >= MAP_CHUNKS_Y)
+    endY = MAP_CHUNKS_Y - 1;
+
   tilemap_shader_t *shader = &r->tilemapShader;
 
   glUseProgram(shader->base.program);
   setup_vertex_attributes(r->vbo, &shader->base);
 
-  // Projection matrix
+  // Projection.
   mat4 projection;
 
   glm_ortho(0.0f, (float)width, (float)height, 0.0f, -1.0f, 1.0f, projection);
@@ -81,39 +126,65 @@ void tilemap_renderer_draw(wayterra_renderer_t *r, wayterra_game_t *game,
   glUniformMatrix4fv(shader->base.projectionLoc, 1, GL_FALSE,
                      (const GLfloat *)projection);
 
-  // Zoom first, then translate. cglm post-multiplies, so the view
-  // becomes S * T: the offset is applied in world (pre-zoom) units,
-  // which is what the camera_offset formula below assumes. Scaling
-  // after the translation (T * S) would divide the offset by `scale`
-  // and push the player off center by that factor.
+  // View.
   mat4 view;
   camera_get_view_matrix(&game->camera, view, width, height);
+
   glUniformMatrix4fv(shader->base.viewLoc, 1, GL_FALSE, (const GLfloat *)view);
 
   glEnable(GL_BLEND);
-
   glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-  // The tiles form the background layer, so they must not write depth
-  // (that would occlude everything drawn after them at the same z).
   glDisable(GL_DEPTH_TEST);
 
-  for (int cy = 0; cy < MAP_CHUNKS_Y; cy++) {
-    for (int cx = 0; cx < MAP_CHUNKS_X; cx++) {
+  for (int cy = startY; cy <= endY; cy++) {
+    for (int cx = startX; cx <= endX; cx++) {
 
-      chunk_t *chunk = &game->map.chunks[cy][cx];
+      chunk_t *chunk = &map->chunks[cy][cx];
 
-      for (int y = 0; y < CHUNK_HEIGHT; y++) {
-        for (int x = 0; x < CHUNK_WIDTH; x++) {
+      switch (chunk->type) {
 
-          int tileId = chunk->tiles[y][x];
+      case CHUNK_TYPE_UNIFORM: {
+        int tileId = chunk->data.uniformTile;
 
-          int worldX = cx * CHUNK_WIDTH + x;
-          int worldY = cy * CHUNK_HEIGHT + y;
-
-          draw_tile(r, shader, &game->tilemapSprite, worldX,
-                    MAP_HEIGHT - 1 - worldY, tileId);
+        if (tileId == TILE_AIR) {
+          continue;
         }
+
+        for (int y = 0; y < CHUNK_HEIGHT; y++) {
+          for (int x = 0; x < CHUNK_WIDTH; x++) {
+
+            int worldX = cx * CHUNK_WIDTH + x;
+            int worldY = cy * CHUNK_HEIGHT + y;
+
+            draw_tile(r, shader, tilemap, worldX, MAP_HEIGHT - 1 - worldY,
+                      tileId);
+          }
+        }
+
+        break;
+      }
+
+      case CHUNK_TYPE_MIXED: {
+        for (int y = 0; y < CHUNK_HEIGHT; y++) {
+          for (int x = 0; x < CHUNK_WIDTH; x++) {
+
+            int tileId = chunk->data.tiles[y * CHUNK_WIDTH + x];
+
+            if (tileId == TILE_AIR) {
+              continue;
+            }
+
+            int worldX = cx * CHUNK_WIDTH + x;
+            int worldY = cy * CHUNK_HEIGHT + y;
+
+            draw_tile(r, shader, tilemap, worldX, MAP_HEIGHT - 1 - worldY,
+                      tileId);
+          }
+        }
+
+        break;
+      }
       }
     }
   }
@@ -121,7 +192,6 @@ void tilemap_renderer_draw(wayterra_renderer_t *r, wayterra_game_t *game,
   glEnable(GL_DEPTH_TEST);
 
   glDisableVertexAttribArray(shader->base.posLoc);
-
   glDisableVertexAttribArray(shader->base.uvLoc);
 
   glBindBuffer(GL_ARRAY_BUFFER, 0);

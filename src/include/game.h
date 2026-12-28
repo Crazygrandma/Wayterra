@@ -1,10 +1,9 @@
 #ifndef WAYTERRA_GAME_H
 #define WAYTERRA_GAME_H
 
-#include "game_map.h"
-#include "game_scene.h"
-#include "game_types.h"
 #include <stdbool.h>
+
+#include "game_scene.h"
 
 typedef struct {
   float x;
@@ -20,14 +19,12 @@ typedef struct {
   // Current objects
   game_object_t *player;
   game_object_t *cryopod;
+  game_object_t *tilemap;
+
+  tilemap_t mapdata;
 
   bool cryopod_animation_started;
   // World data
-  map_t map;
-
-  // Tilemap tileset
-  tileset_t tilemapSprite;
-
   // Camera
   camera_t camera;
 
@@ -52,4 +49,7 @@ typedef struct {
 void game_init(wayterra_game_t *game);
 void game_update(wayterra_game_t *game, float delta_time);
 
+// // /* Map initialization and loading */
+// void init_map(tilemap_t *map);
+// int load_map(tilemap_t *map, const char *filename);
 #endif

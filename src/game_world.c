@@ -1,8 +1,10 @@
 #include "game_anim.h"
 #include "game_internal.h"
+#include "game_map.h"
 #include "game_scene.h"
 
 #include <stdbool.h>
+#include <stdio.h>
 
 #define MAP_PATH "assets/shipmap.csv"
 
@@ -48,11 +50,38 @@ static game_object_t *game_world_add_sprite(wayterra_game_t *game,
 
 void game_world_init(wayterra_game_t *game) {
 
+  // Initialize tilemap data
+  if (!init_map(&game->mapdata, "ship.csv")) {
+    printf("could not init tilemap");
+  }
+  game_object_t *tilemap = game_scene_add_object(&game->scene);
+  game->tilemap = tilemap;
+  tilemap->render_type = RENDER_TYPE_TILEMAP;
+
+  component_t *tilemaptransform =
+      game_object_add_component(tilemap, COMPONENT_TRANSFORM);
+
+  component_t *tilemapcomponent =
+      game_object_add_component(tilemap, COMPONENT_TILEMAP);
+
+  tilemaptransform->data.transform = (transform_component_t){
+      .x = 0,
+      .y = 0,
+      .width = 100,
+      .height = 100,
+  };
+
+  tilemapcomponent->data.tilemap =
+      (tilemap_component_t){.texturePath = "tilesetTexture.png",
+                            .texture = 0,
+                            .tilesetSize = 64,
+                            .tileSize = 16,
+                            .map = &game->mapdata};
+
   game_object_t *cryopod = game_scene_add_object(&game->scene);
   game->cryopod = cryopod;
   cryopod->render_type = RENDER_TYPE_ANIMATED_SPRITE;
   component_t *t = game_object_add_component(cryopod, COMPONENT_TRANSFORM);
-
   component_t *a = game_object_add_component(cryopod, COMPONENT_ANIMATION);
 
   t->data.transform = (transform_component_t){
@@ -83,8 +112,8 @@ void game_world_init(wayterra_game_t *game) {
           },
   };
   // // World sprites
-  game_world_add_sprite(game, "cryoclose.png", 0, 0, 96, 64);
-  game_world_add_sprite(game, "cryoopen.png", 100, 0, 96, 64);
+  // game_world_add_sprite(game, "cryoclose.png", 0, 0, 96, 64);
+  // game_world_add_sprite(game, "cryoopen.png", 100, 0, 96, 64);
   // Player
   game_object_t *player = game_scene_add_object(&game->scene);
   game->player = player;
@@ -92,7 +121,7 @@ void game_world_init(wayterra_game_t *game) {
   game->camera = (camera_t){
       .x = 0.0f,
       .y = 0.0f,
-      .zoom = 3.0f,
+      .zoom = 1.0f,
       .target = player,
   };
 

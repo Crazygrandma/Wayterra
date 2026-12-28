@@ -6,6 +6,27 @@
 
 #define MAX_GAME_OBJECTS 4096
 
+// Map configuration (sizes the tilemap component below)
+#define CHUNK_WIDTH 16
+#define CHUNK_HEIGHT 16
+
+#define MAP_WIDTH 64
+#define MAP_HEIGHT 64
+
+#define MAP_CHUNKS_X (MAP_WIDTH / CHUNK_WIDTH)
+#define MAP_CHUNKS_Y (MAP_HEIGHT / CHUNK_HEIGHT)
+
+#define TILE_SIZE 16
+
+typedef enum {
+  TILE_AIR = -1,
+  TILE_DIRT = 0,
+  TILE_GRASS,
+  TILE_STONE,
+  TILE_SAND,
+  TILE_WOOD
+} tile_type_t;
+
 typedef enum {
   RENDER_TYPE_NONE,
   RENDER_TYPE_SPRITE,
@@ -53,10 +74,36 @@ typedef struct {
   animation_params_t params;
 } animation_component_t;
 
+typedef enum { CHUNK_TYPE_UNIFORM, CHUNK_TYPE_MIXED } chunk_type_t;
+
+typedef struct {
+  chunk_type_t type;
+
+  union {
+    int uniformTile;
+    int *tiles;
+  } data;
+
+} chunk_t;
+
+typedef struct {
+  chunk_t chunks[MAP_CHUNKS_Y][MAP_CHUNKS_X];
+} tilemap_t;
+
+typedef struct {
+  const char *texturePath;
+  unsigned int texture;
+  int tilesetSize;
+  int tileSize;
+
+  tilemap_t *map;
+} tilemap_component_t;
+
 typedef union {
   transform_component_t transform;
   sprite_component_t sprite;
   animation_component_t animation;
+  tilemap_component_t tilemap;
 } component_data_t;
 
 typedef struct {
