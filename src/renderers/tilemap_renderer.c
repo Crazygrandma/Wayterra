@@ -127,6 +127,7 @@ void tilemap_renderer_draw(wayterra_renderer_t *r, wayterra_game_t *game,
                      (const GLfloat *)projection);
 
   // View: camera transform.
+  // FIXME: broken view matrix?
   mat4 view;
   camera_get_view_matrix(&game->camera, view, width, height);
   glUniformMatrix4fv(shader->base.viewLoc, 1, GL_FALSE, (const GLfloat *)view);

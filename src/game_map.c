@@ -93,22 +93,6 @@ int init_map(tilemap_t *map, const char *filename) {
   }
 
   fclose(file);
-
-  // Debug: print the first chunk
-  const chunk_t *first = &map->chunks[0][0];
-  int is_uniform = first->type == CHUNK_TYPE_UNIFORM;
-
-  printf("Chunk (0, 0): %s\n", is_uniform ? "UNIFORM" : "MIXED");
-
-  for (int ly = 0; ly < CHUNK_HEIGHT; ly++) {
-    for (int lx = 0; lx < CHUNK_WIDTH; lx++) {
-      tile_type_t tile = is_uniform ? first->data.uniformTile
-                                    : first->data.tiles[ly * CHUNK_WIDTH + lx];
-      printf("%3d ", (int)tile);
-    }
-    printf("\n");
-  }
-
   return 1;
 }
 

@@ -10,7 +10,7 @@
 #define CHUNK_WIDTH 16
 #define CHUNK_HEIGHT 16
 
-#define MAP_WIDTH 64
+#define MAP_WIDTH 256
 #define MAP_HEIGHT 64
 
 #define MAP_CHUNKS_X (MAP_WIDTH / CHUNK_WIDTH)

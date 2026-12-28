@@ -51,7 +51,7 @@ static game_object_t *game_world_add_sprite(wayterra_game_t *game,
 void game_world_init(wayterra_game_t *game) {
 
   // Initialize tilemap data
-  if (!init_map(&game->mapdata, "ship.csv")) {
+  if (!init_map(&game->mapdata, "shipmap.csv")) {
     printf("could not init tilemap");
   }
   game_object_t *tilemap = game_scene_add_object(&game->scene);
@@ -85,8 +85,8 @@ void game_world_init(wayterra_game_t *game) {
   component_t *a = game_object_add_component(cryopod, COMPONENT_ANIMATION);
 
   t->data.transform = (transform_component_t){
-      .x = 50,
-      .y = 0,
+      .x = 1720,
+      .y = 620,
       .width = 192,
       .height = 128,
   };
@@ -121,7 +121,7 @@ void game_world_init(wayterra_game_t *game) {
   game->camera = (camera_t){
       .x = 0.0f,
       .y = 0.0f,
-      .zoom = 3.0f,
+      .zoom = 1.0f,
       .target = player,
   };
 
@@ -136,8 +136,8 @@ void game_world_init(wayterra_game_t *game) {
       game_object_add_component(player, COMPONENT_ANIMATION);
 
   transform->data.transform = (transform_component_t){
-      .x = 0,
-      .y = -30,
+      .x = 1720,
+      .y = 620,
       .width = 100,
       .height = 100,
   };
