@@ -81,6 +81,7 @@ void layer_surface_destroy(struct wl_listener *listener, void *data) {
   wl_list_remove(&layer->map.link);
   wl_list_remove(&layer->unmap.link);
   wl_list_remove(&layer->destroy.link);
+  wl_list_remove(&layer->surface_commit.link);
 
   free(layer);
 }
@@ -99,7 +100,7 @@ void layer_surface_commit(struct wl_listener *listener, void *data) {
   if (!surface->configured) {
     printf("[layer] Sending initial configure\n");
 
-    // wlr_layer_surface_v1_configure(surface, 1920, 1080);
+    wlr_layer_surface_v1_configure(surface, 1920, 1080);
     return;
   }
 

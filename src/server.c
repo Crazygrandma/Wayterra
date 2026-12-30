@@ -125,6 +125,7 @@ void setup(wayterra_server_t *server) {
       wlr_scene_attach_output_layout(server->scene, server->output_layout);
   /* XDG shell */
   wl_list_init(&server->toplevels);
+  wl_list_init(&server->layer_surfaces);
 
   server->xdg_shell = wlr_xdg_shell_create(server->wl_display, 3);
 
