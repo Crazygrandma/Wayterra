@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <wayland-util.h>
 
+#include <wlr/types/wlr_layer_shell_v1.h>
 #include <wlr/types/wlr_scene.h>
 #include <wlr/types/wlr_xdg_shell.h>
 
@@ -54,6 +55,89 @@ void focus_toplevel(struct wayterra_toplevel *toplevel) {
                                    keyboard->num_keycodes,
                                    &keyboard->modifiers);
   }
+}
+void layer_surface_map(struct wl_listener *listener, void *data) {
+  struct wayterra_layer_surface *layer = wl_container_of(listener, layer, map);
+
+  wl_list_insert(&layer->server->layer_surfaces, &layer->link);
+}
+
+void layer_surface_unmap(struct wl_listener *listener, void *data) {
+  struct wayterra_layer_surface *layer =
+      wl_container_of(listener, layer, unmap);
+
+  wl_list_remove(&layer->link);
+  wl_list_init(&layer->link);
+}
+
+void layer_surface_destroy(struct wl_listener *listener, void *data) {
+  struct wayterra_layer_surface *layer =
+      wl_container_of(listener, layer, destroy);
+
+  if (!wl_list_empty(&layer->link)) {
+    wl_list_remove(&layer->link);
+  }
+
+  wl_list_remove(&layer->map.link);
+  wl_list_remove(&layer->unmap.link);
+  wl_list_remove(&layer->destroy.link);
+  wl_list_remove(&layer->surface_commit.link);
+
+  free(layer);
+}
+
+// FIXME, layer surface need proper init for configure event to work
+void layer_surface_commit(struct wl_listener *listener, void *data) {
+  struct wayterra_layer_surface *layer =
+      wl_container_of(listener, layer, surface_commit);
+
+  struct wlr_layer_surface_v1 *surface = layer->layer_surface;
+
+  if (!surface->initialized) {
+    return;
+  }
+
+  if (!surface->configured) {
+    printf("[layer] Sending initial configure\n");
+
+    wlr_layer_surface_v1_configure(surface, 1920, 1080);
+    return;
+  }
+
+  printf("[layer] Surface configured and committed\n");
+}
+void server_new_layer_surface(struct wl_listener *listener, void *data) {
+  wayterra_server_t *server =
+      wl_container_of(listener, server, new_layer_surface);
+
+  struct wlr_layer_surface_v1 *layer_surface = data;
+
+  printf("[clients] requesting new layer surface\n");
+
+  struct wayterra_layer_surface *layer = calloc(1, sizeof(*layer));
+
+  layer->server = server;
+  layer->layer_surface = layer_surface;
+
+  /* Create scene representation */
+  layer->scene_layer =
+      wlr_scene_layer_surface_v1_create(&server->scene->tree, layer_surface);
+
+  /* Store reference to our structure */
+  layer->scene_layer->tree->node.data = layer;
+
+  /* Listen to events */
+  layer->map.notify = layer_surface_map;
+  wl_signal_add(&layer_surface->surface->events.map, &layer->map);
+
+  layer->unmap.notify = layer_surface_unmap;
+  wl_signal_add(&layer_surface->surface->events.unmap, &layer->unmap);
+
+  layer->destroy.notify = layer_surface_destroy;
+  wl_signal_add(&layer_surface->events.destroy, &layer->destroy);
+  //
+  layer->surface_commit.notify = layer_surface_commit;
+  wl_signal_add(&layer_surface->surface->events.commit, &layer->surface_commit);
 }
 
 void server_new_xdg_decoration(struct wl_listener *listener, void *data) {
@@ -216,12 +300,15 @@ void xdg_toplevel_request_move(struct wl_listener *listener, void *data) {
   begin_interactive(toplevel, WAYTERRA_CURSOR_MOVE, 0);
 }
 
-void xdg_toplevel_request_resize(struct wl_listener *listener, void *data) {
-  /* This event is raised when a client would like to begin an interactive
-   * resize, typically because the user clicked on their client-side
-   * decorations. Note that a more sophisticated compositor should check the
-   * provided serial against a list of button press serials sent to this
-   * client, to prevent the client from requesting this whenever they want. */
+void xdg_toplevel_request_resize(
+    struct wl_listener *listener,
+    void *
+        data) { /* This event is raised when a client would like to begin an
+                 * interactive resize, typically because the user clicked on
+                 * their client-side decorations. Note that a more sophisticated
+                 * compositor should check the provided serial against a list of
+                 * button press serials sent to this client, to prevent the
+                 * client from requesting this whenever they want. */
   struct wlr_xdg_toplevel_resize_event *event = data;
   struct wayterra_toplevel *toplevel =
       wl_container_of(listener, toplevel, request_resize);
