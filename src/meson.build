@@ -41,6 +41,7 @@ executable(
   'game_world.c',
   'game_input.c',
   'game_anim.c',
+  'game_physics.c',
   dependencies: [
     wlroots,
     wayland_server,

@@ -41,6 +41,8 @@ typedef enum {
   COMPONENT_TILEMAP,
 } component_type_t;
 
+typedef struct game_object_t game_object_t;
+
 typedef struct {
   float x, y;
   float width, height;
@@ -68,10 +70,28 @@ typedef struct {
 } animation_params_t;
 
 typedef struct {
+  float time;
+  float duration;
+
+  void (*callback)(game_object_t *object);
+} animation_keyframe_t;
+
+typedef struct {
+  animation_keyframe_t *keyframes;
+  size_t keyframe_count;
+  size_t current_keyframe;
+
+  float timer;
+
+  bool playing;
+} animation_t;
+
+typedef struct {
   const char *texturePath;
   unsigned int texture;
 
   animation_params_t params;
+  animation_t timeline;
 } animation_component_t;
 
 typedef enum { CHUNK_TYPE_UNIFORM, CHUNK_TYPE_MIXED } chunk_type_t;
@@ -113,12 +133,12 @@ typedef struct {
 
 #define MAX_COMPONENTS 8
 
-typedef struct {
+struct game_object_t {
   render_type_t render_type;
 
   component_t components[MAX_COMPONENTS];
   size_t component_count;
-} game_object_t;
+};
 
 typedef struct {
   game_object_t objects[MAX_GAME_OBJECTS];

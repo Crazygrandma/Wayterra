@@ -32,4 +32,7 @@ void animation_system_update(wayterra_game_t *game, float delta_time);
 void animation_set_type(animation_component_t *animation,
                         animation_type_t type);
 
+void start_sprite_animation(game_object_t *object);
+
+void stop_sprite_animation(game_object_t *object);
 #endif

@@ -38,6 +38,7 @@ typedef struct {
   double last_time;
 
   bool movement_mode;
+  bool zoom_modifier;
 
   bool move_right;
   bool move_left;

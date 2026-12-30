@@ -1,32 +1,55 @@
 #include "game_anim.h"
 #include "game_internal.h"
+#include "game_scene.h"
 #include <stdio.h>
 
-static void animation_update(animation_params_t *anim, float deltaTime) {
-  if (anim == NULL) {
+void animation_update(animation_t *animation, game_object_t *object,
+                      float delta_time) {
+  if (!animation || !animation->playing) {
     return;
   }
 
-  if (!anim->enabled) {
-    anim->currentFrame = 0;
-    anim->frameTimer = 0.0f;
+  animation->timer += delta_time;
+  while (animation->current_keyframe < animation->keyframe_count) {
+    animation_keyframe_t *keyframe =
+        &animation->keyframes[animation->current_keyframe];
+
+    if (animation->timer < keyframe->time) {
+      break;
+    }
+
+    // If keyframe time has been reached use callback
+    if (keyframe->callback) {
+      keyframe->callback(object);
+    }
+
+    // Adavnce to next keyframe
+    animation->current_keyframe++;
+  }
+
+  if (animation->current_keyframe >= animation->keyframe_count) {
+    animation->playing = false;
+  }
+}
+
+void animation_params_update(animation_params_t *params, float delta_time) {
+  if (!params || !params->enabled) {
     return;
   }
 
-  if (anim->frameCount <= 1) {
-    anim->currentFrame = 0;
+  if (params->frameCount <= 1) {
     return;
   }
 
-  anim->frameTimer += deltaTime;
+  params->frameTimer += delta_time;
 
-  while (anim->frameTimer >= anim->frameDuration) {
-    anim->frameTimer -= anim->frameDuration;
+  while (params->frameTimer >= params->frameDuration) {
+    params->frameTimer -= params->frameDuration;
 
-    anim->currentFrame++;
+    params->currentFrame++;
 
-    if (anim->currentFrame >= anim->frameCount) {
-      anim->currentFrame = 0;
+    if (params->currentFrame >= params->frameCount) {
+      params->currentFrame = 0;
     }
   }
 }
@@ -48,7 +71,9 @@ void animation_system_update(wayterra_game_t *game, float delta_time) {
 
     animation_component_t *animation = &component->data.animation;
 
-    animation_update(&animation->params, delta_time);
+    animation_update(&animation->timeline, object, delta_time);
+    // Update sprite animation
+    animation_params_update(&animation->params, delta_time);
   }
 }
 
@@ -80,4 +105,26 @@ void animation_stop(animation_params_t *params) {
   params->enabled = false;
   params->currentFrame = 0;
   params->frameTimer = 0.0f;
+}
+
+void start_sprite_animation(game_object_t *object) {
+  component_t *component =
+      game_object_get_component(object, COMPONENT_ANIMATION);
+
+  if (!component) {
+    return;
+  }
+
+  animation_start(&component->data.animation.params);
+}
+
+void stop_sprite_animation(game_object_t *object) {
+  component_t *component =
+      game_object_get_component(object, COMPONENT_ANIMATION);
+
+  if (!component) {
+    return;
+  }
+
+  animation_stop(&component->data.animation.params);
 }

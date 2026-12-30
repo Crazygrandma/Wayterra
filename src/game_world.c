@@ -35,6 +35,19 @@ static game_object_t *game_world_add_sprite(wayterra_game_t *game,
   return object;
 }
 
+static animation_keyframe_t cryopod_keyframes[] = {
+    {
+        .time = 3.0f,
+        .duration = 0.0f,
+        .callback = start_sprite_animation,
+    },
+    {
+        .time = 8.0f,
+        .duration = 0.0f,
+        .callback = stop_sprite_animation,
+    },
+};
+
 void game_world_init(wayterra_game_t *game) {
 
   // TILEMAP
@@ -75,7 +88,7 @@ void game_world_init(wayterra_game_t *game) {
 
   t->data.transform = (transform_component_t){
       .x = 1720,
-      .y = 620,
+      .y = 650,
       .width = 192,
       .height = 128,
   };
@@ -99,7 +112,17 @@ void game_world_init(wayterra_game_t *game) {
               .inverted = false,
               .enabled = false,
           },
+      .timeline =
+          {
+              .keyframes = cryopod_keyframes,
+              .keyframe_count =
+                  sizeof(cryopod_keyframes) / sizeof(cryopod_keyframes[0]),
+              .current_keyframe = 0,
+              .timer = 0.0f,
+              .playing = true,
+          },
   };
+
   // // World sprites
   // game_world_add_sprite(game, "cryoclose.png", 0, 0, 96, 64);
   // game_world_add_sprite(game, "cryoopen.png", 100, 0, 96, 64);
@@ -110,11 +133,9 @@ void game_world_init(wayterra_game_t *game) {
   game->camera = (camera_t){
       .x = 0.0f,
       .y = 0.0f,
-      .zoom = 2.0f,
+      .zoom = 4.0f,
       .target = player,
   };
-
-  game->cryopod_animation_started = false;
 
   player->render_type = RENDER_TYPE_ANIMATED_SPRITE;
 
@@ -127,8 +148,8 @@ void game_world_init(wayterra_game_t *game) {
   transform->data.transform = (transform_component_t){
       .x = 1720,
       .y = 620,
-      .width = 100,
-      .height = 100,
+      .width = 64,
+      .height = 64,
   };
 
   animation->data.animation = (animation_component_t){

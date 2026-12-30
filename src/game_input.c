@@ -1,6 +1,7 @@
 #include "game_input.h"
 #include "game_anim.h"
 #include "game_internal.h"
+#include "server.h"
 #include <stdbool.h>
 
 static void update_player_animation(wayterra_game_t *game) {
@@ -34,6 +35,21 @@ static void update_player_animation(wayterra_game_t *game) {
     animation_set_type(animation, PLAYER_IDLE);
   }
 }
+void game_handle_zoom(wayterra_game_t *game, float direction) {
+  if (game == NULL) {
+    return;
+  }
+
+  game->camera.zoom += direction * 0.1f;
+
+  if (game->camera.zoom < 0.3f) {
+    game->camera.zoom = 0.3f;
+  }
+
+  if (game->camera.zoom > 8.0f) {
+    game->camera.zoom = 8.0f;
+  }
+}
 
 bool game_handle_key(wayterra_game_t *game, xkb_keysym_t key,
                      enum wl_keyboard_key_state state) {
@@ -62,6 +78,12 @@ bool game_handle_key(wayterra_game_t *game, xkb_keysym_t key,
   case XKB_KEY_s:
   case XKB_KEY_S:
     game->move_down = pressed;
+    break;
+
+    // ZOOM MODIFIER
+  case XKB_KEY_Control_L:
+  case XKB_KEY_Control_R:
+    game->zoom_modifier = pressed;
     break;
 
   default:

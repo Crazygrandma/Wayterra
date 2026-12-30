@@ -14,7 +14,7 @@ uniform float uRowCount;
 uniform bool uInverted;
 
 
-#define DEBUG_ANIMATION 1
+#define DEBUG_ANIMATION 0
 
 void main()
 {
