@@ -13,35 +13,53 @@ uniform float uRowCount;
 
 uniform bool uInverted;
 
+
+#define DEBUG_ANIMATION 1
+
 void main()
 {
-    // DEBUG: Visualize current frame
-    // float frame = mod(uCurrentFrame, 6.0);
-    //
-    // vec3 colors[6];
-    // colors[0] = vec3(1.0, 0.0, 0.0);
-    // colors[1] = vec3(0.0, 1.0, 0.0);
-    // colors[2] = vec3(0.0, 0.0, 1.0);
-    // colors[3] = vec3(1.0, 1.0, 0.0);
-    // colors[4] = vec3(1.0, 0.0, 1.0);
-    // colors[5] = vec3(0.0, 1.0, 1.0);
-    //
-    // gl_FragColor = vec4(colors[int(frame)], 1.0);
+#if DEBUG_ANIMATION
 
+    // Visualize UV coordinates as a gradient.
+    vec3 color = vec3(
+        vUV.x,
+        vUV.y,
+        0.2
+    );
 
-    // Size of one cell in UV space
+    // Animate origin circle size based on current frame.
+    float frame = mod(uCurrentFrame, 6.0);
+
+    float minRadius = 0.025;
+    float maxRadius = 0.10;
+
+    float radius = mix(
+        minRadius,
+        maxRadius,
+        frame / 5.0
+    );
+
+    // Origin is at bottom-left.
+    float distanceToOrigin = distance(vUV, vec2(0.0, 0.0));
+
+    if (distanceToOrigin < radius) {
+        color = vec3(1.0, 0.0, 0.0);
+    }
+
+    gl_FragColor = vec4(color, 1.0);
+
+#else
+
     vec2 cellSize = vec2(
         1.0 / uFramesPerRow,
         1.0 / uRowCount
     );
 
-    // Select horizontal and vertical cell
     vec2 cellOffset = vec2(
         uCurrentFrame,
         uRow
     ) * cellSize;
 
-    // Mirror horizontally within the selected cell
     float fx = uInverted ? 1.0 - vUV.x : vUV.x;
 
     vec2 uv = vec2(
@@ -50,4 +68,6 @@ void main()
     );
 
     gl_FragColor = texture2D(uTexture, uv);
+
+#endif
 }

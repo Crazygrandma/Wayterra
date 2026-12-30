@@ -12,6 +12,6 @@ int init_map(tilemap_t *map, const char *filename);
 // tile_type_t get_tile_at_position(map_t *map, float world_x, float world_y);
 //
 // /* Tile properties */
-// int is_tile_solid(tile_type_t tile);
+bool tilemap_is_solid(tilemap_t *map, int tileX, int tileY);
 
 #endif

@@ -1,7 +1,10 @@
 #include "game_anim.h"
+#include "game_map.h"
 #include "game_scene.h"
 #include "game_world.h"
+#include "math.h"
 #include <game_internal.h>
+#include <stdio.h>
 #include <time.h>
 #include <wlr/util/log.h>
 
@@ -64,6 +67,12 @@ void game_update(wayterra_game_t *game, float delta_time) {
   float previous_x = transform->x;
   float previous_y = transform->y;
 
+  int tileX = (int)floorf(transform->x / TILE_SIZE);
+  int tileY = MAP_HEIGHT - 1 - (int)floorf(transform->y / TILE_SIZE);
+
+  if (tilemap_is_solid(&game->mapdata, tileX, tileY)) {
+    printf("Player is inside solid tile (%d, %d)\n", tileX, tileY);
+  }
   // Horizontal movement
   if (game->move_right)
     transform->x += PLAYER_SPEED * delta_time;

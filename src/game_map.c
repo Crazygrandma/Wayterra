@@ -1,6 +1,7 @@
 #include "game_map.h"
 #include "game_scene.h"
 #include <limits.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 static int chunk_convert_to_mixed(chunk_t *chunk) {
@@ -94,6 +95,37 @@ int init_map(tilemap_t *map, const char *filename) {
 
   fclose(file);
   return 1;
+}
+
+bool tilemap_is_solid(tilemap_t *map, int tileX, int tileY) {
+  if (!map) {
+    return false;
+  }
+
+  // Check map boundaries.
+  if (tileX < 0 || tileX >= MAP_WIDTH || tileY < 0 || tileY >= MAP_HEIGHT) {
+    return false;
+  }
+
+  // Calculate chunk coordinates.
+  int chunkX = tileX / CHUNK_WIDTH;
+  int chunkY = tileY / CHUNK_HEIGHT;
+
+  // Calculate local tile coordinates.
+  int localX = tileX % CHUNK_WIDTH;
+  int localY = tileY % CHUNK_HEIGHT;
+
+  chunk_t *chunk = &map->chunks[chunkY][chunkX];
+
+  // Uniform chunk.
+  if (chunk->type == CHUNK_TYPE_UNIFORM) {
+    return chunk->data.uniformTile != TILE_AIR;
+  }
+
+  // Individual tiles.
+  int tileId = chunk->data.tiles[localY * CHUNK_WIDTH + localX];
+
+  return tileId != TILE_AIR;
 }
 
 // int world_to_tile(float position) { return (int)floorf(position / TILE_SIZE);

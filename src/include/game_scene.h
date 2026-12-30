@@ -13,10 +13,10 @@
 #define MAP_WIDTH 256
 #define MAP_HEIGHT 64
 
+#define TILE_SIZE 16
+
 #define MAP_CHUNKS_X (MAP_WIDTH / CHUNK_WIDTH)
 #define MAP_CHUNKS_Y (MAP_HEIGHT / CHUNK_HEIGHT)
-
-#define TILE_SIZE 16
 
 typedef enum {
   TILE_AIR = -1,

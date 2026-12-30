@@ -6,19 +6,6 @@
 #include <stdbool.h>
 #include <stdio.h>
 
-#define MAP_PATH "assets/shipmap.csv"
-
-// Temporary player position and size.
-#define PLAYER_X 0.0f
-#define PLAYER_Y 0.0f
-#define PLAYER_WIDTH 64.0f
-#define PLAYER_HEIGHT 64.0f
-
-#define PLAYER_SECONDS_PER_FRAME 0.15f
-
-#define SCREEN_WIDTH 1920.0f
-#define SCREEN_HEIGHT 1080.0f
-
 static game_object_t *game_world_add_sprite(wayterra_game_t *game,
                                             const char *texturePath, float x,
                                             float y, float width,
@@ -49,6 +36,8 @@ static game_object_t *game_world_add_sprite(wayterra_game_t *game,
 }
 
 void game_world_init(wayterra_game_t *game) {
+
+  // TILEMAP
 
   // Initialize tilemap data
   if (!init_map(&game->mapdata, "shipmap.csv")) {
@@ -121,7 +110,7 @@ void game_world_init(wayterra_game_t *game) {
   game->camera = (camera_t){
       .x = 0.0f,
       .y = 0.0f,
-      .zoom = 1.0f,
+      .zoom = 2.0f,
       .target = player,
   };
 
