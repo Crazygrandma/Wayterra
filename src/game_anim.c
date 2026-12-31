@@ -46,10 +46,15 @@ void animation_params_update(animation_params_t *params, float delta_time) {
   while (params->frameTimer >= params->frameDuration) {
     params->frameTimer -= params->frameDuration;
 
-    params->currentFrame++;
-
-    if (params->currentFrame >= params->frameCount) {
+    if (params->currentFrame < params->frameCount - 1) {
+      params->currentFrame++;
+    } else if (params->looping) {
       params->currentFrame = 0;
+    } else {
+      // Stay on the last frame
+      params->enabled = false;
+      params->frameTimer = 0.0f;
+      break;
     }
   }
 }
@@ -103,6 +108,14 @@ void animation_stop(animation_params_t *params) {
   }
 
   params->enabled = false;
+  params->frameTimer = 0.0f;
+}
+
+void animation_reset(animation_params_t *params) {
+  if (!params) {
+    return;
+  }
+
   params->currentFrame = 0;
   params->frameTimer = 0.0f;
 }

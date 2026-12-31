@@ -5,7 +5,7 @@
 
 #define PLAYER_SPEED 100
 // Edit to change how quickly horizontal velocity reaches PLAYER_SPEED
-#define PLAYER_ACCEL 2400
+#define JUMP_FORCE 100
 
 // Edit to change gravity strength (pixels per second^2, y grows downward)
 #define GRAVITY_SPEED 200

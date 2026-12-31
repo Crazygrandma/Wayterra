@@ -38,10 +38,27 @@ typedef enum {
   COMPONENT_TRANSFORM,
   COMPONENT_SPRITE,
   COMPONENT_ANIMATION,
+  COMPONENT_COLLIDER,
+  COMPONENT_PHYSICS,
   COMPONENT_TILEMAP,
 } component_type_t;
 
 typedef struct game_object_t game_object_t;
+
+typedef struct {
+  float x, y;
+  float width, height;
+  bool enabled;
+} collider_component_t;
+
+typedef struct {
+  float velocity_x;
+  float velocity_y;
+
+  bool enabled;
+  bool use_gravity;
+  bool grounded;
+} physics_component_t;
 
 typedef struct {
   float x, y;
@@ -67,6 +84,7 @@ typedef struct {
 
   bool inverted;
   bool enabled;
+  bool looping;
 } animation_params_t;
 
 typedef struct {
@@ -123,6 +141,8 @@ typedef union {
   transform_component_t transform;
   sprite_component_t sprite;
   animation_component_t animation;
+  collider_component_t collider;
+  physics_component_t physics;
   tilemap_component_t tilemap;
 } component_data_t;
 

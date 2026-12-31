@@ -1,4 +1,5 @@
 #include "config.h"
+#include "game_anim.h"
 #include "game_map.h"
 #include "game_scene.h"
 #include "math.h"
@@ -6,135 +7,166 @@
 
 #include <game_internal.h>
 void physics_system_update(wayterra_game_t *game, float delta_time) {
-
-  if (!game || !game->player) {
+  if (!game) {
     return;
   }
 
-  component_t *component =
-      game_object_get_component(game->player, COMPONENT_TRANSFORM);
+  for (size_t i = 0; i < game->scene.count; i++) {
+    game_object_t *object = &game->scene.objects[i];
 
-  if (!component) {
-    return;
-  }
+    component_t *transform_component =
+        game_object_get_component(object, COMPONENT_TRANSFORM);
 
-  transform_component_t *transform = &component->data.transform;
+    component_t *collider_component =
+        game_object_get_component(object, COMPONENT_COLLIDER);
 
-  float previous_x = transform->x;
-  float previous_y = transform->y;
+    component_t *physics_component =
+        game_object_get_component(object, COMPONENT_PHYSICS);
 
-  // Calculate movement
-  float dx = 0.0f;
-  float dy = -GRAVITY_SPEED * delta_time;
+    if (!transform_component || !collider_component || !physics_component) {
+      continue;
+    }
 
-  if (game->move_right)
-    dx += PLAYER_SPEED * delta_time;
+    transform_component_t *transform = &transform_component->data.transform;
 
-  if (game->move_left)
-    dx -= PLAYER_SPEED * delta_time;
+    collider_component_t *collider = &collider_component->data.collider;
 
-  if (game->move_up && game->grounded)
-    dy += 40.0f; // JUMP
+    physics_component_t *physics = &physics_component->data.physics;
 
-  float next_x = transform->x + dx;
-  float next_y = transform->y + dy;
+    if (!collider->enabled || !physics->enabled) {
+      continue;
+    }
 
-  game->grounded = false;
+    // If object is player make it controllable
 
-  // =====================================================
-  // HORIZONTAL COLLISION
-  // =====================================================
+    if (object == game->player) {
+      if (game->move_right)
+        physics->velocity_x = PLAYER_SPEED;
+      else if (game->move_left)
+        physics->velocity_x = -PLAYER_SPEED;
+      else
+        physics->velocity_x = 0.0f;
 
-  if (dx != 0.0f) {
-    int min_tile_x = (int)floorf(next_x / TILE_SIZE);
-    int max_tile_x =
-        (int)floorf((next_x + transform->width - 0.001f) / TILE_SIZE);
-
-    int min_tile_y = (int)floorf(transform->y / TILE_SIZE);
-    int max_tile_y =
-        (int)floorf((transform->y + transform->height - 0.001f) / TILE_SIZE);
-
-    for (int ty = min_tile_y; ty <= max_tile_y; ty++) {
-      for (int tx = min_tile_x; tx <= max_tile_x; tx++) {
-
-        bool solid = tx < 0 || tx >= MAP_WIDTH || ty < 0 || ty >= MAP_HEIGHT;
-
-        if (!solid) {
-          int storage_y = MAP_HEIGHT - 1 - ty;
-          solid = tilemap_is_solid(&game->mapdata, tx, storage_y);
-        }
-
-        if (!solid)
-          continue;
-
-        if (dx > 0.0f) {
-          float tile_left = tx * TILE_SIZE;
-          float allowed_x = tile_left - transform->width;
-
-          if (next_x > allowed_x)
-            next_x = allowed_x;
-        } else {
-          float tile_right = (tx + 1) * TILE_SIZE;
-
-          if (next_x < tile_right)
-            next_x = tile_right;
-        }
+      if (game->move_up && physics->grounded) {
+        physics->velocity_y = JUMP_FORCE;
+        physics->grounded = false;
       }
     }
-  }
 
-  transform->x = next_x;
+    float previous_x = transform->x;
+    float previous_y = transform->y;
 
-  // =====================================================
-  // VERTICAL COLLISION
-  // =====================================================
+    physics->grounded = false;
 
-  if (dy != 0.0f) {
-    int min_tile_x = (int)floorf(transform->x / TILE_SIZE);
-    int max_tile_x =
-        (int)floorf((transform->x + transform->width - 0.001f) / TILE_SIZE);
+    // Apply gravity
+    if (physics->use_gravity) {
+      physics->velocity_y -= GRAVITY_SPEED * delta_time;
+    }
 
-    int min_tile_y = (int)floorf(next_y / TILE_SIZE);
-    int max_tile_y =
-        (int)floorf((next_y + transform->height - 0.001f) / TILE_SIZE);
+    // Calculate displacement
+    float dx = physics->velocity_x * delta_time;
+    float dy = physics->velocity_y * delta_time;
 
-    for (int ty = min_tile_y; ty <= max_tile_y; ty++) {
-      for (int tx = min_tile_x; tx <= max_tile_x; tx++) {
+    float next_x = transform->x + dx;
+    float next_y = transform->y + dy;
 
-        bool solid = tx < 0 || tx >= MAP_WIDTH || ty < 0 || ty >= MAP_HEIGHT;
+    if (dx != 0.0f) {
+      int min_tile_x = (int)floorf((next_x + collider->x) / TILE_SIZE);
 
-        if (!solid) {
-          int storage_y = MAP_HEIGHT - 1 - ty;
-          solid = tilemap_is_solid(&game->mapdata, tx, storage_y);
-        }
+      int max_tile_x = (int)floorf(
+          (next_x + collider->x + collider->width - 0.001f) / TILE_SIZE);
 
-        if (!solid)
-          continue;
+      int min_tile_y = (int)floorf((transform->y + collider->y) / TILE_SIZE);
 
-        if (dy > 0.0f) {
-          float tile_bottom = ty * TILE_SIZE;
-          float allowed_y = tile_bottom - transform->height;
+      int max_tile_y = (int)floorf(
+          (transform->y + collider->y + collider->height - 0.001f) / TILE_SIZE);
 
-          if (next_y > allowed_y)
-            next_y = allowed_y;
-        } else {
-          float tile_top = (ty + 1) * TILE_SIZE;
+      for (int ty = min_tile_y; ty <= max_tile_y; ty++) {
+        for (int tx = min_tile_x; tx <= max_tile_x; tx++) {
 
-          if (next_y < tile_top) {
-            next_y = tile_top;
-            game->grounded = true;
+          bool solid = tx < 0 || tx >= MAP_WIDTH || ty < 0 || ty >= MAP_HEIGHT;
+
+          if (!solid) {
+            int storage_y = MAP_HEIGHT - 1 - ty;
+            solid = tilemap_is_solid(&game->mapdata, tx, storage_y);
+          }
+
+          if (!solid)
+            continue;
+
+          if (dx > 0.0f) {
+            float tile_left = tx * TILE_SIZE;
+            float allowed_x = tile_left - collider->x - collider->width;
+
+            if (next_x > allowed_x) {
+              next_x = allowed_x;
+              physics->velocity_x = 0.0f;
+            }
+          } else {
+            float tile_right = (tx + 1) * TILE_SIZE;
+            float allowed_x = tile_right - collider->x;
+
+            if (next_x < allowed_x) {
+              next_x = allowed_x;
+              physics->velocity_x = 0.0f;
+            }
           }
         }
       }
     }
+
+    if (dy != 0.0f) {
+      int min_tile_x = (int)floorf((transform->x + collider->x) / TILE_SIZE);
+
+      int max_tile_x = (int)floorf(
+          (transform->x + collider->x + collider->width - 0.001f) / TILE_SIZE);
+
+      int min_tile_y = (int)floorf((next_y + collider->y) / TILE_SIZE);
+
+      int max_tile_y = (int)floorf(
+          (next_y + collider->y + collider->height - 0.001f) / TILE_SIZE);
+
+      for (int ty = min_tile_y; ty <= max_tile_y; ty++) {
+        for (int tx = min_tile_x; tx <= max_tile_x; tx++) {
+
+          bool solid = tx < 0 || tx >= MAP_WIDTH || ty < 0 || ty >= MAP_HEIGHT;
+
+          if (!solid) {
+            int storage_y = MAP_HEIGHT - 1 - ty;
+            solid = tilemap_is_solid(&game->mapdata, tx, storage_y);
+          }
+
+          if (!solid)
+            continue;
+
+          if (dy > 0.0f) {
+            float tile_bottom = ty * TILE_SIZE;
+            float allowed_y = tile_bottom - collider->y - collider->height;
+
+            if (next_y > allowed_y) {
+              next_y = allowed_y;
+              physics->velocity_y = 0.0f;
+            }
+          } else {
+            float tile_top = (ty + 1) * TILE_SIZE;
+            float allowed_y = tile_top - collider->y;
+
+            if (next_y < allowed_y) {
+              next_y = allowed_y;
+              physics->velocity_y = 0.0f;
+              physics->grounded = true;
+            }
+          }
+        }
+      }
+    }
+
+    transform->y = next_y;
+    transform->x = next_x;
+
+    if (object == game->player) {
+      game->movement_dx = transform->x - previous_x;
+      game->movement_dy = transform->y - previous_y;
+    }
   }
-
-  transform->y = next_y;
-
-  // =====================================================
-  // ACTUAL MOVEMENT
-  // =====================================================
-
-  game->movement_dx = transform->x - previous_x;
-  game->movement_dy = transform->y - previous_y;
 }

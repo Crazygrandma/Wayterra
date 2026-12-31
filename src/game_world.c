@@ -37,12 +37,12 @@ static game_object_t *game_world_add_sprite(wayterra_game_t *game,
 
 static animation_keyframe_t cryopod_keyframes[] = {
     {
-        .time = 3.0f,
+        .time = 5.0f,
         .duration = 0.0f,
         .callback = start_sprite_animation,
     },
     {
-        .time = 8.0f,
+        .time = 10.0f,
         .duration = 0.0f,
         .callback = stop_sprite_animation,
     },
@@ -104,13 +104,14 @@ void game_world_init(wayterra_game_t *game) {
 
               .row = 0,
               .frameCount = 22,
-              .frameDuration = 0.2f,
+              .frameDuration = 0.4f,
 
               .currentFrame = 0,
               .frameTimer = 0.0f,
 
               .inverted = false,
               .enabled = false,
+              .looping = false,
           },
       .timeline =
           {
@@ -133,7 +134,7 @@ void game_world_init(wayterra_game_t *game) {
   game->camera = (camera_t){
       .x = 0.0f,
       .y = 0.0f,
-      .zoom = 4.0f,
+      .zoom = 2.0f,
       .target = player,
   };
 
@@ -145,11 +146,15 @@ void game_world_init(wayterra_game_t *game) {
   component_t *animation =
       game_object_add_component(player, COMPONENT_ANIMATION);
 
+  component_t *collider = game_object_add_component(player, COMPONENT_COLLIDER);
+
+  component_t *physics = game_object_add_component(player, COMPONENT_PHYSICS);
+
   transform->data.transform = (transform_component_t){
       .x = 1720,
-      .y = 620,
-      .width = 64,
-      .height = 64,
+      .y = 660,
+      .width = 100,
+      .height = 100,
   };
 
   animation->data.animation = (animation_component_t){
@@ -170,6 +175,21 @@ void game_world_init(wayterra_game_t *game) {
 
               .inverted = false,
               .enabled = true,
+              .looping = true,
           },
+  };
+
+  collider->data.collider = (collider_component_t){
+      .x = 55,
+      .y = 25,
+      .width = 10,
+      .height = 50,
+      .enabled = true,
+  };
+
+  physics->data.physics = (physics_component_t){
+      .use_gravity = true,
+      .grounded = false,
+      .enabled = true,
   };
 }

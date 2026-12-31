@@ -43,8 +43,8 @@ void camera_get_view_matrix(camera_t *camera, mat4 view, int width,
 
   // Center camera on its position
   vec3 offset = {
-      width / (2.0f * camera->zoom) - x,
-      height / (2.0f * camera->zoom) - y,
+      width / 2.0f - x * camera->zoom,
+      height / 2.0f - y * camera->zoom,
       0.0f,
   };
 
