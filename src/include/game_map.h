@@ -2,7 +2,7 @@
 #define WAYTERRA_GAME_MAP_H
 #include "game_scene.h"
 
-int init_map(tilemap_t *map, const char *filename);
+int init_tile_layer(tile_layer_t *layer, const char *filename);
 //
 // /* Coordinate conversion */
 // int world_to_tile(float position);

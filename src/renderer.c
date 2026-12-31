@@ -6,6 +6,7 @@
 
 #include "renderers/animated_sprite_renderer.h"
 #include "renderers/background_renderer.h"
+#include "renderers/debug_renderer.h"
 #include "renderers/sprite_renderer.h"
 #include "renderers/tilemap_renderer.h"
 
@@ -75,26 +76,22 @@ static void init_textures(wayterra_renderer_t *r, wayterra_game_t *game) {
   }
 }
 
-void initialize_renderer(wayterra_renderer_t *r, wayterra_game_t *game) {
-  wlr_log(WLR_DEBUG, "Initializing renderer");
-
+static bool initialize_shaders(wayterra_renderer_t *r) {
   init_sprite_shader(&r->spriteShader);
   init_animated_sprite_shader(&r->animatedSpriteShader);
   init_tilemap_shader(&r->tilemapShader);
-  // init_background_shader(&r->backgroundShader);
+  init_debug_shader(&r->debugShader);
 
-  if (!r->spriteShader.base.program) {
+  return r->spriteShader.base.program && r->animatedSpriteShader.base.program &&
+         r->tilemapShader.base.program && r->debugShader.base.program;
+}
+void initialize_renderer(wayterra_renderer_t *r, wayterra_game_t *game) {
+  wlr_log(WLR_DEBUG, "Initializing renderer");
+
+  if (!initialize_shaders(r)) {
+    wlr_log(WLR_ERROR, "Failed to initialize shaders");
     return;
   }
-  if (!r->animatedSpriteShader.base.program) {
-    return;
-  }
-  if (!r->tilemapShader.base.program) {
-    return;
-  }
-  // if (!r->backgroundShader.base.program) {
-  //   return;
-  // }
 
   init_vertex_buffer(r);
   init_textures(r, game);
@@ -121,6 +118,8 @@ static void render_game_object(wayterra_renderer_t *r, wayterra_game_t *game,
   default:
     break;
   }
+
+  // debug_renderer_draw(r, game, object, width, height);
 }
 void renderer_draw_frame(wayterra_renderer_t *r, wayterra_game_t *game,
                          int width, int height) {

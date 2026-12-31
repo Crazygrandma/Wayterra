@@ -10,7 +10,7 @@
 #define CHUNK_WIDTH 16
 #define CHUNK_HEIGHT 16
 
-#define MAP_WIDTH 256
+#define MAP_WIDTH 64
 #define MAP_HEIGHT 64
 
 #define TILE_SIZE 16
@@ -126,6 +126,11 @@ typedef struct {
 
 typedef struct {
   chunk_t chunks[MAP_CHUNKS_Y][MAP_CHUNKS_X];
+} tile_layer_t;
+
+typedef struct {
+  tile_layer_t background;
+  tile_layer_t terrain;
 } tilemap_t;
 
 typedef struct {

@@ -65,6 +65,39 @@ static void draw_tile(wayterra_renderer_t *r, tilemap_shader_t *shader,
   glDrawArrays(GL_TRIANGLES, 0, 6);
 }
 
+static void draw_tile_layer(wayterra_renderer_t *r, tilemap_shader_t *shader,
+                            tilemap_component_t *tilemap, tile_layer_t *layer,
+                            int startX, int endX, int startY, int endY) {
+  for (int chunkY = startY; chunkY <= endY; chunkY++) {
+    for (int chunkX = startX; chunkX <= endX; chunkX++) {
+      chunk_t *chunk = &layer->chunks[chunkY][chunkX];
+
+      if (chunk->type == CHUNK_TYPE_UNIFORM &&
+          chunk->data.uniformTile == TILE_AIR) {
+        continue;
+      }
+
+      for (int y = 0; y < CHUNK_HEIGHT; y++) {
+        for (int x = 0; x < CHUNK_WIDTH; x++) {
+          int tileId = chunk->type == CHUNK_TYPE_UNIFORM
+                           ? chunk->data.uniformTile
+                           : chunk->data.tiles[y * CHUNK_WIDTH + x];
+
+          if (tileId == TILE_AIR) {
+            continue;
+          }
+
+          int worldX = chunkX * CHUNK_WIDTH + x;
+          int worldY = chunkY * CHUNK_HEIGHT + y;
+
+          draw_tile(r, shader, tilemap, tileId, worldX,
+                    MAP_HEIGHT - 1 - worldY);
+        }
+      }
+    }
+  }
+}
+
 void tilemap_renderer_draw(wayterra_renderer_t *r, wayterra_game_t *game,
                            game_object_t *object, int width, int height) {
   // =========================================================================
@@ -92,7 +125,6 @@ void tilemap_renderer_draw(wayterra_renderer_t *r, wayterra_game_t *game,
   transform_component_t *player = &transform->data.transform;
   tilemap_t *map = tilemap->map;
 
-  // TODO: later add target and render distance to component/physics config
   // =========================================================================
   // SETUP: find the chunk the player is in
   // =========================================================================
@@ -127,7 +159,6 @@ void tilemap_renderer_draw(wayterra_renderer_t *r, wayterra_game_t *game,
                      (const GLfloat *)projection);
 
   // View: camera transform.
-  // FIXME: broken view matrix?
   mat4 view;
   camera_get_view_matrix(&game->camera, view, width, height);
   glUniformMatrix4fv(shader->base.viewLoc, 1, GL_FALSE, (const GLfloat *)view);
@@ -155,35 +186,13 @@ void tilemap_renderer_draw(wayterra_renderer_t *r, wayterra_game_t *game,
   if (endY >= MAP_CHUNKS_Y)
     endY = MAP_CHUNKS_Y - 1;
 
-  for (int chunkY = startY; chunkY <= endY; chunkY++) {
-    for (int chunkX = startX; chunkX <= endX; chunkX++) {
-      chunk_t *chunk = &map->chunks[chunkY][chunkX];
+  // Draw background
+  draw_tile_layer(r, shader, tilemap, &map->background, startX, endX, startY,
+                  endY);
 
-      // Uniform air chunks have nothing to draw.
-      if (chunk->type == CHUNK_TYPE_UNIFORM &&
-          chunk->data.uniformTile == TILE_AIR) {
-        continue;
-      }
-
-      for (int y = 0; y < CHUNK_HEIGHT; y++) {
-        for (int x = 0; x < CHUNK_WIDTH; x++) {
-          int tileId = chunk->type == CHUNK_TYPE_UNIFORM
-                           ? chunk->data.uniformTile
-                           : chunk->data.tiles[y * CHUNK_WIDTH + x];
-
-          if (tileId == TILE_AIR) {
-            continue;
-          }
-
-          int worldX = chunkX * CHUNK_WIDTH + x;
-          int worldY = chunkY * CHUNK_HEIGHT + y;
-
-          draw_tile(r, shader, tilemap, tileId, worldX,
-                    MAP_HEIGHT - 1 - worldY);
-        }
-      }
-    }
-  }
+  // Draw terrain
+  draw_tile_layer(r, shader, tilemap, &map->terrain, startX, endX, startY,
+                  endY);
 
   // =========================================================================
   // CLEANUP: restore OpenGL state for the next renderer

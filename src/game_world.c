@@ -48,14 +48,26 @@ static animation_keyframe_t cryopod_keyframes[] = {
     },
 };
 
+static int init_map(tilemap_t *map, const char *backgroundFile,
+                    const char *terrainFile) {
+  if (!init_tile_layer(&map->background, backgroundFile))
+    return 0;
+
+  if (!init_tile_layer(&map->terrain, terrainFile))
+    return 0;
+
+  return 1;
+}
+
 void game_world_init(wayterra_game_t *game) {
 
   // TILEMAP
 
-  // Initialize tilemap data
-  if (!init_map(&game->mapdata, "shipmap.csv")) {
-    printf("could not init tilemap");
+  if (!init_map(&game->mapdata, "ship_Background.csv", "ship_Terrain.csv")) {
+    fprintf(stderr, "Could not initialize tilemap\n");
+    return;
   }
+
   game_object_t *tilemap = game_scene_add_object(&game->scene);
   game->tilemap = tilemap;
   tilemap->render_type = RENDER_TYPE_TILEMAP;
@@ -151,8 +163,8 @@ void game_world_init(wayterra_game_t *game) {
   component_t *physics = game_object_add_component(player, COMPONENT_PHYSICS);
 
   transform->data.transform = (transform_component_t){
-      .x = 1720,
-      .y = 660,
+      .x = 0,
+      .y = 500,
       .width = 100,
       .height = 100,
   };
@@ -180,9 +192,9 @@ void game_world_init(wayterra_game_t *game) {
   };
 
   collider->data.collider = (collider_component_t){
-      .x = 55,
+      .x = 40,
       .y = 25,
-      .width = 10,
+      .width = 30,
       .height = 50,
       .enabled = true,
   };
