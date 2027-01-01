@@ -1,6 +1,7 @@
 #include <stdio.h>  // perror()
 #include <stdlib.h> // setenv()
 #include <unistd.h> // fork(), execl()
+#include <wayland-server-core.h>
 #include <wayland-server-protocol.h>
 #include <wlr/backend.h>
 
@@ -18,6 +19,53 @@
 #include <wlr/types/wlr_scene.h>
 #include <wlr/types/wlr_seat.h>
 #include <wlr/util/log.h>
+
+#define GAME_TICK_HZ 60
+#define GAME_DT (1.0 / GAME_TICK_HZ)
+
+static double get_time(void) {
+  struct timespec ts;
+  clock_gettime(CLOCK_MONOTONIC, &ts);
+
+  return ts.tv_sec + ts.tv_nsec / 1000000000.0;
+}
+
+static int game_tick(void *data) {
+  wayterra_server_t *server = data;
+  double now = get_time();
+
+  if (!server->tick_initialized) {
+    server->last_tick_time = now;
+    server->tick_initialized = true;
+  }
+
+  server->tick_accumulator += now - server->last_tick_time;
+  server->last_tick_time = now;
+
+  /* Cap so a stalled event loop doesn't trigger a catch-up avalanche */
+  if (server->tick_accumulator > 0.25) {
+    server->tick_accumulator = 0.25;
+  }
+
+  bool advanced = false;
+  while (server->tick_accumulator >= GAME_DT) {
+    game_update(&server->game, GAME_DT);
+    server->tick_accumulator -= GAME_DT;
+    advanced = true;
+  }
+
+  if (advanced) {
+    update_movement(server);
+
+    wayterra_output_t *output;
+    wl_list_for_each(output, &server->outputs, link) {
+      wlr_output_schedule_frame(output->wlr_output);
+    }
+  }
+
+  wl_event_source_timer_update(server->game_timer, (int)(GAME_DT * 1000));
+  return 0;
+}
 
 void setup(wayterra_server_t *server) {
   /* Logging */
@@ -146,6 +194,12 @@ void setup(wayterra_server_t *server) {
 
   // Init wayterra game
   game_init(&server->game);
+
+  // Start the game timer
+  server->game_timer =
+      wl_event_loop_add_timer(server->event_loop, game_tick, server);
+
+  wl_event_source_timer_update(server->game_timer, (int)(GAME_DT * 1000));
 }
 
 void run(wayterra_server_t *server) {
@@ -159,20 +213,6 @@ void run(wayterra_server_t *server) {
 
   setenv("WAYLAND_DISPLAY", socket, true);
 
-  // // Open welcome page
-  // const char *startup_cmd =
-  //     "kitty cha /home/moviemakerhd/dev/wayterra/welcome.html";
-  // if (startup_cmd) {
-  //   pid_t pid = fork();
-  //
-  //   if (pid == 0) {
-  //     execl("/bin/sh", "sh", "-c", startup_cmd, (char *)NULL);
-  //     perror("execl");
-  //     _exit(EXIT_FAILURE);
-  //   } else if (pid < 0) {
-  //     perror("fork");
-  //   }
-  // }
   /* Start backend (enumerates outputs/inputs, takes DRM master, etc.) */
   if (!wlr_backend_start(server->backend))
     die("startup: wlr_backend_start");

@@ -86,8 +86,12 @@ typedef struct wayterra_server {
   struct wl_listener new_layer_surface;
 
   wayterra_game_t game;
-  double last_frame_time;
-  bool frame_time_initialized;
+
+  struct wl_event_source *game_timer;
+
+  double last_tick_time;
+  double tick_accumulator;
+  bool tick_initialized;
 
   // bool move_left;
   // bool move_right;

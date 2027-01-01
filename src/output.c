@@ -18,13 +18,6 @@
 #include <inttypes.h>
 #include <wlr/util/log.h>
 
-static double get_time(void) {
-  struct timespec ts;
-  clock_gettime(CLOCK_MONOTONIC, &ts);
-
-  return ts.tv_sec + ts.tv_nsec / 1000000000.0;
-}
-
 /*
  * wlroots only makes its EGL context current *inside* its own calls, and
  * restores the previous state (normally: no context) before returning.
@@ -268,7 +261,7 @@ void server_new_output(struct wl_listener *listener, void *data) {
   output_layout_to_scene(output);
 }
 
-static void update_movement(wayterra_server_t *server) {
+void update_movement(wayterra_server_t *server) {
   wayterra_game_t *game = &server->game;
 
   struct wayterra_toplevel *toplevel;
@@ -325,19 +318,7 @@ void output_frame(struct wl_listener *listener, void *data) {
     if (status != GL_FRAMEBUFFER_COMPLETE) {
       wlr_log(WLR_ERROR, "Game FBO is incomplete: 0x%x", status);
     } else {
-      double current_time = get_time();
-      double delta_time = 0.0;
 
-      if (server->frame_time_initialized) {
-        delta_time = current_time - server->last_frame_time;
-      }
-
-      server->last_frame_time = current_time;
-      server->frame_time_initialized = true;
-
-      game_update(&server->game, delta_time);
-
-      update_movement(server);
       renderer_draw_frame(r, &server->game, game_buffer->width,
                           game_buffer->height);
     }

@@ -35,7 +35,6 @@ typedef struct {
   bool grounded;
 
   double timer;
-  double last_time;
 
   bool movement_mode;
   bool zoom_modifier;
