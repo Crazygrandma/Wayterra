@@ -56,10 +56,8 @@ void physics_system_update(wayterra_game_t *game, float delta_time) {
     float previous_x = transform->x;
     float previous_y = transform->y;
 
-    physics->grounded = false;
-
-    // Apply gravity
-    if (physics->use_gravity) {
+    // Apply gravity only when not grounded
+    if (physics->use_gravity && !physics->grounded) {
       physics->velocity_y -= GRAVITY_SPEED * delta_time;
     }
 

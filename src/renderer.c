@@ -140,8 +140,6 @@ void renderer_draw_frame(wayterra_renderer_t *r, wayterra_game_t *game,
   glClearColor(0.2f, 0.2f, 0.3f, 1.0f);
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-  // background_renderer_draw(r, game, width, height);
-
   for (size_t i = 0; i < game->scene.count; i++) {
     game_object_t *object = &game->scene.objects[i];
 
